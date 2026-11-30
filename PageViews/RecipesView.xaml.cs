@@ -1,5 +1,7 @@
 using PantryPal.Models;
 using PantryPal.Services;
+using System.Net.Http;
+using System.Text.Json;
 
 namespace PantryPal.PageViews;
 
@@ -118,11 +120,48 @@ public partial class RecipesView : ContentPage
                 }
             }
         }
-        catch (Exception)
+        catch (HttpRequestException exception) when (exception.StatusCode is not null)
         {
             RecipeList.ItemsSource = null;
+            Console.Error.WriteLine(
+                $"[PantryPal] Recipe request failed: {exception}");
             StatusLabel.Text =
-                "Couldn't reach the recipe service. Check your internet and try again.";
+                $"Recipe service returned HTTP {(int)exception.StatusCode.Value}. " +
+                "See Terminal output for details.";
+        }
+        catch (HttpRequestException exception)
+        {
+            RecipeList.ItemsSource = null;
+            Console.Error.WriteLine(
+                $"[PantryPal] Recipe request could not reach the service: {exception}");
+            StatusLabel.Text =
+                "Couldn't connect to the recipe service. See Terminal output for details.";
+        }
+        catch (JsonException exception)
+        {
+            RecipeList.ItemsSource = null;
+            Console.Error.WriteLine(
+                $"[PantryPal] Recipe response could not be read: {exception}");
+            StatusLabel.Text =
+                "The recipe service returned data the app couldn't read. " +
+                "See Terminal output for details.";
+        }
+        catch (InvalidDataException exception)
+        {
+            RecipeList.ItemsSource = null;
+            Console.Error.WriteLine(
+                $"[PantryPal] Recipe ingredient resolution failed: {exception}");
+            StatusLabel.Text =
+                "One or more pantry ingredients couldn't be matched. " +
+                "See Terminal output for details.";
+        }
+        catch (Exception exception)
+        {
+            RecipeList.ItemsSource = null;
+            Console.Error.WriteLine(
+                $"[PantryPal] Unexpected error while loading recipes: {exception}");
+            StatusLabel.Text =
+                "Couldn't load recipes. See Terminal output for details.";
         }
 
         // puts the button back once the search is done

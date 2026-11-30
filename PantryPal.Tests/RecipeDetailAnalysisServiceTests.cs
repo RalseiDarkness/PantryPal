@@ -20,7 +20,7 @@ namespace PantryPal.Tests;
 public class RecipeDetailAnalysisServiceTests
 {
     private const string Endpoint =
-        "https://SophomoreProject-AI.services.ai.azure.com/openai/v1";
+        "https://SophomoreProject-AI.services.ai.azure.com/openai/v1/";
     private const string Deployment = "gpt-4o";
 
     // The same recipe/pantry pair reuses its analysis; changing the pantry causes

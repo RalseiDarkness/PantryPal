@@ -10,12 +10,15 @@ using PantryPal.Api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Local development supports multiple authentication providers:
-// Visual Studio on Windows, VS Code on Mac, Azure CLI, etc.
-// Deployed instances use their Azure Managed Identity.
+// Local development uses interactive Entra ID authentication. Deployed
+// instances use their Azure Managed Identity.
 builder.Services.AddSingleton<TokenCredential>(_ =>
     builder.Environment.IsDevelopment()
-        ? new DefaultAzureCredential()
+        ? new InteractiveBrowserCredential(
+            new InteractiveBrowserCredentialOptions
+            {
+                TenantId = "965de81c-fc98-4c53-9901-41bd93e26e06"
+            })
         : new ManagedIdentityCredential(
             new ManagedIdentityCredentialOptions()));
 

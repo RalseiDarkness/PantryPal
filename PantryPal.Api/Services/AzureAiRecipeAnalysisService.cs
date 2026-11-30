@@ -255,9 +255,8 @@ public sealed class AzureAiRecipeAnalysisService
         catch (InvalidOperationException exception)
         {
             _logger.LogWarning(
-                "Recipe complexity analysis configuration failed: {ExceptionType}: {ExceptionMessage}",
-                exception.GetType().Name,
-                exception.Message);
+                exception,
+                "Recipe complexity analysis configuration failed; SQL matches will still be returned.");
             return new Dictionary<int, string>();
         }
 
@@ -495,6 +494,12 @@ public sealed class AzureAiRecipeAnalysisService
                     $"HTTP {(int)statusCode}",
                 _ => responseStatus
             };
+            _logger.LogWarning(
+                exception,
+                "Azure AI recipe complexity request failed for batch {BatchNumber} " +
+                "containing {RecipeCount} recipes; SQL matches will still be returned.",
+                batch.Number,
+                batch.Recipes.Length);
             LogComplexityBatch(
                 LogLevel.Warning,
                 batch,

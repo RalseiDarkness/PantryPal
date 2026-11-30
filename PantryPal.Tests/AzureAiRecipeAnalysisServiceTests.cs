@@ -18,7 +18,7 @@ namespace PantryPal.Tests;
 public class AzureAiRecipeAnalysisServiceTests
 {
     private const string Endpoint =
-        "https://SophomoreProject-AI.services.ai.azure.com/openai/v1";
+        "https://SophomoreProject-AI.services.ai.azure.com/openai/v1/";
     private const string Deployment = "gpt-4o";
 
     [Fact]
@@ -76,7 +76,7 @@ public class AzureAiRecipeAnalysisServiceTests
         Assert.Equal("The recipe uses the most selected ingredients.", result.Recommendation);
         Assert.Equal("A simple egg dish.", Assert.Single(result.Recipes).Overview);
         Assert.Equal("Use a listed alternative.", Assert.Single(result.Recipes[0].Substitutions));
-        Assert.Equal(new Uri($"{Endpoint}/responses"), handler.RequestUri);
+        Assert.Equal(new Uri(Endpoint + "responses"), handler.RequestUri);
         Assert.Equal("Bearer", handler.AuthorizationScheme);
 
         Assert.Equal(2, handler.RequestBodies.Count);

@@ -2,21 +2,25 @@ using PantryPal.Services;
 
 namespace PantryPal.Tests;
 
-/// Verifies debug and release API hosts are selected per platform.
+/// Verifies deployed defaults and explicit local API overrides.
 public class ApiBaseAddressSelectorTests
 {
     [Theory]
-    [InlineData("WinUI", "http://localhost:5222/")]
-    [InlineData("Windows", "http://localhost:5222/")]
-    [InlineData("MacCatalyst", "http://localhost:5222/")]
-    [InlineData("Mac Catalyst", "http://localhost:5222/")]
-    [InlineData("Android", "http://10.0.2.2:5222/")]
-    [InlineData("iOS", "http://localhost:5222/")]
-    public void Select_UsesDebugPlatformAddress(string platform, string expected)
+    [InlineData(true, "WinUI")]
+    [InlineData(true, "MacCatalyst")]
+    [InlineData(true, "Android")]
+    [InlineData(true, "iOS")]
+    [InlineData(false, "WinUI")]
+    [InlineData(false, "Android")]
+    public void Select_UsesDeployedApiByDefault(
+        bool isDebug,
+        string platform)
     {
-        var address = ApiBaseAddressSelector.Select(isDebug: true, platform);
+        var address = ApiBaseAddressSelector.Select(isDebug, platform);
 
-        Assert.Equal(new Uri(expected), address);
+        Assert.Equal(
+            ApiBaseAddressSelector.ReleaseApiBaseAddress,
+            address.AbsoluteUri);
     }
 
     [Fact]
@@ -30,6 +34,21 @@ public class ApiBaseAddressSelectorTests
         Assert.Equal(new Uri("http://192.168.1.25:5222/"), address);
     }
 
+    [Theory]
+    [InlineData("http://localhost:5222", "http://10.0.2.2:5222/")]
+    [InlineData("http://127.0.0.1:5222", "http://10.0.2.2:5222/")]
+    public void Select_MapsAndroidLoopbackOverrideToEmulatorHost(
+        string overrideAddress,
+        string expected)
+    {
+        var address = ApiBaseAddressSelector.Select(
+            isDebug: true,
+            platform: "Android",
+            debugOverride: overrideAddress);
+
+        Assert.Equal(new Uri(expected), address);
+    }
+
     [Fact]
     public void Select_UsesDeployedApiForReleaseAndIgnoresDebugOverride()
     {
@@ -39,7 +58,7 @@ public class ApiBaseAddressSelectorTests
             debugOverride: "http://localhost:5222/");
 
         Assert.Equal(
-            "https://pantrypal-api-frgrbrjbccbh3gn.westus-01.azurewebsites.net/",
+            ApiBaseAddressSelector.ReleaseApiBaseAddress,
             address.AbsoluteUri);
     }
 

@@ -1,16 +1,15 @@
 namespace PantryPal.Services;
 
-/// Selects the API host for the app's build configuration and runtime platform.
-/// Debug overrides allow local physical-device testing without changing code.
+// Selects the API host for the app's build configuration and runtime platform.
+// Debug overrides allow local physical-device testing without changing code.
 
 public static class ApiBaseAddressSelector
 {
-    /// Deployed API used by non-Debug builds.
+    // Deployed API used by default in every build configuration.
     public const string ReleaseApiBaseAddress =
-        "https://pantrypal-api-frgrbrjbccbh3gn.westus-01.azurewebsites.net/";
+    "https://pantrypal-api-frgrbrbjcccbh3gn.westus-01.azurewebsites.net/";
 
-    /// Returns the release API, a validated Debug override, or the local API address
-    /// appropriate for the platform.
+    // Returns a validated Debug override or the deployed API.
     public static Uri Select(
         bool isDebug,
         string platform,
@@ -18,27 +17,23 @@ public static class ApiBaseAddressSelector
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(platform);
 
-        if (!isDebug)
+        if (isDebug && !string.IsNullOrWhiteSpace(debugOverride))
         {
-            return new Uri(ReleaseApiBaseAddress);
+            var overrideAddress = ParseBaseAddress(debugOverride);
+            if (string.Equals(platform, "Android", StringComparison.OrdinalIgnoreCase) &&
+                overrideAddress.IsLoopback)
+            {
+                var emulatorAddress = new UriBuilder(overrideAddress)
+                {
+                    Host = "10.0.2.2"
+                };
+                return emulatorAddress.Uri;
+            }
+
+            return overrideAddress;
         }
 
-        if (!string.IsNullOrWhiteSpace(debugOverride))
-        {
-            return ParseBaseAddress(debugOverride);
-        }
-
-        var address = platform.ToUpperInvariant() switch
-        {
-            "WINUI" or "WINDOWS" => "http://localhost:5222/",
-            "MACCATALYST" or "MAC CATALYST" => "http://localhost:5222/",
-            "ANDROID" => "http://10.0.2.2:5222/",
-            "IOS" => "http://localhost:5222/",
-            _ => throw new PlatformNotSupportedException(
-                $"No Debug API address is configured for platform '{platform}'.")
-        };
-
-        return new Uri(address);
+        return new Uri(ReleaseApiBaseAddress);
     }
 
     private static Uri ParseBaseAddress(string value)

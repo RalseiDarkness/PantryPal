@@ -29,13 +29,15 @@ public static class MauiProgram
 			const bool isDebug = false;
 			string? debugApiOverride = null;
 #endif
-			// Keep API host selection centralized so Debug and Release builds use the
-			// same service registrations while targeting different endpoints.
+			// Debug builds may override the deployed API for local development.
 			var apiBaseAddress = ApiBaseAddressSelector.Select(
 				isDebug,
 				DeviceInfo.Platform.ToString(),
 				debugApiOverride);
-			builder.Services.AddSingleton(_ => new RecipeApiService(apiBaseAddress));
+			builder.Services.AddSingleton(serviceProvider =>
+				new RecipeApiService(
+					apiBaseAddress,
+					serviceProvider.GetRequiredService<ILogger<RecipeApiService>>()));
 			builder.Services.AddSingleton<FavoriteService>();
 			builder.Services.AddTransient<PantryView>();
 			builder.Services.AddTransient<RecipesView>();
@@ -46,6 +48,16 @@ public static class MauiProgram
 		builder.Logging.AddDebug();
 #endif
 
-		return builder.Build();
+		var app = builder.Build();
+#if DEBUG
+		app.Services.GetRequiredService<ILoggerFactory>()
+			.CreateLogger(nameof(MauiProgram))
+			.LogInformation(
+				"Selected API base address: {ApiBaseAddress}. " +
+				"PANTRYPAL_API_BASE_URL override: {OverrideStatus}.",
+				apiBaseAddress,
+				string.IsNullOrWhiteSpace(debugApiOverride) ? "not set" : "set");
+#endif
+		return app;
 	}
 }
