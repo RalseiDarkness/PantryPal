@@ -130,7 +130,8 @@ public class RecipeService : IRecipeRecommendationDataSource
             SELECT
                 selected.NameOrdinal,
                 selected.IngredientName,
-                ingredient.IngredientID
+                ingredient.IngredientID,
+                ingredient.ImageURL
             FROM SelectedNames AS selected
             INNER JOIN Ingredients AS ingredient
                 ON ingredient.IngredientName COLLATE Latin1_General_100_BIN2
@@ -153,6 +154,7 @@ public class RecipeService : IRecipeRecommendationDataSource
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         long currentNameOrdinal = 0;
         string? currentName = null;
+        string? currentImageURL = null;
         List<int>? currentIngredientIds = null;
 
         while (await reader.ReadAsync(cancellationToken))
@@ -164,25 +166,94 @@ public class RecipeService : IRecipeRecommendationDataSource
                 {
                     suggestions.Add(new IngredientSuggestion(
                         currentName,
-                        currentIngredientIds));
+                        currentIngredientIds,
+                        currentImageURL));
                 }
 
                 currentNameOrdinal = nameOrdinal;
                 currentName = reader.GetString(1);
+                currentImageURL = null;
                 currentIngredientIds = [];
             }
 
             currentIngredientIds!.Add(reader.GetInt32(2));
+            if (currentImageURL is null && !reader.IsDBNull(3))
+            {
+                string imageURL = reader.GetString(3);
+                if (!string.IsNullOrWhiteSpace(imageURL))
+                {
+                    currentImageURL = imageURL;
+                }
+            }
         }
 
         if (currentName is not null && currentIngredientIds is not null)
         {
             suggestions.Add(new IngredientSuggestion(
                 currentName,
-                currentIngredientIds));
+                currentIngredientIds,
+                currentImageURL));
         }
 
         return suggestions;
+    }
+
+    /// Returns one optional image URL for each submitted pantry ingredient name.
+    public async Task<Dictionary<string, string?>> GetIngredientImageUrlsAsync(
+        IReadOnlyCollection<string> ingredientNames,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(ingredientNames);
+
+        var submittedNames = ingredientNames
+            .Select(name => name.Trim())
+            .Where(name => name.Length > 0)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+        var imageUrls = new Dictionary<string, string?>(
+            StringComparer.OrdinalIgnoreCase);
+
+        if (submittedNames.Length == 0)
+        {
+            return imageUrls;
+        }
+
+        await using var connection =
+            await _sqlFactory.CreateConnectionAsync(cancellationToken);
+
+        const string sql = """
+            SELECT submitted.[value] AS IngredientName, matched.ImageURL
+            FROM OPENJSON(@IngredientNamesJson) AS submitted
+            OUTER APPLY (
+                SELECT TOP (1) ingredient.ImageURL
+                FROM Ingredients AS ingredient
+                WHERE ingredient.IngredientName
+                    COLLATE Latin1_General_100_CI_AS =
+                    CONVERT(nvarchar(4000), submitted.[value])
+                    COLLATE Latin1_General_100_CI_AS
+                ORDER BY
+                    CASE
+                        WHEN NULLIF(LTRIM(RTRIM(ingredient.ImageURL)), N'') IS NULL
+                            THEN 1
+                        ELSE 0
+                    END,
+                    ingredient.IngredientID
+            ) AS matched
+            ORDER BY TRY_CONVERT(int, submitted.[key]);
+            """;
+
+        await using var command = new SqlCommand(sql, connection);
+        command.Parameters.Add("@IngredientNamesJson", SqlDbType.NVarChar, -1)
+            .Value = JsonSerializer.Serialize(submittedNames);
+
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            imageUrls[reader.GetString(0)] =
+                reader.IsDBNull(1) ? null : reader.GetString(1);
+        }
+
+        return imageUrls;
     }
 
     /// Looks up canonical SQL names for a set of ingredient IDs.

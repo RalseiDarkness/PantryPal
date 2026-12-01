@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="PantryPal.Controls.LoadingPlaceholder">
+
+    <Border Padding="14"
+            BackgroundColor="{StaticResource PantryCard}"
+            StrokeThickness="0"
+            StrokeShape="RoundRectangle 16"
+            HorizontalOptions="Center"
+            MaximumWidthRequest="420">
+        <Grid RowDefinitions="52,Auto" RowSpacing="8">
+            <!-- Replace this static area with a looping MediaElement and set its
+                 Source to "loading-animation.mp4" when the Blender export is added
+                 under Resources/Raw/. -->
+            <Border x:Name="AnimationPlaceholder"
+                    Grid.Row="0"
+                    BackgroundColor="{StaticResource PantryField}"
+                    Stroke="{StaticResource Gray200}"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 10">
+                <Label Text="Animation placeholder"
+                       Style="{StaticResource ItemDetail}"
+                       HorizontalOptions="Center"
+                       VerticalOptions="Center" />
+            </Border>
+
+            <Label x:Name="StatusText"
+                   Grid.Row="1"
+                   Style="{StaticResource ItemDetail}"
+                   HorizontalTextAlignment="Center"
+                   LineBreakMode="WordWrap" />
+        </Grid>
+    </Border>
+</ContentView>

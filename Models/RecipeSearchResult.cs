@@ -275,6 +275,19 @@ public class RecipeSearchResult : INotifyPropertyChanged
         get { return !string.IsNullOrWhiteSpace(OtherConsiderations); }
     }
 
+    public bool HasExpandableAnalysis
+    {
+        get
+        {
+            return HasRegionOfOrigin ||
+                HasOriginSources ||
+                HasMealHeaviness ||
+                HasPotentialAllergens ||
+                HasAllergenExplanations ||
+                HasOtherConsiderations;
+        }
+    }
+
     public bool HasSubstitutions
     {
         get { return Substitutions.Count > 0; }

@@ -76,6 +76,8 @@ public partial class RecipesView : ContentPage
         FindButton.IsEnabled = false;
         FindButton.Text = "Searching...";
         StatusLabel.Text = "";
+        RecipeList.IsVisible = false;
+        SearchLoading.IsVisible = true;
 
         try
         {
@@ -163,11 +165,16 @@ public partial class RecipesView : ContentPage
             StatusLabel.Text =
                 "Couldn't load recipes. See Terminal output for details.";
         }
+        finally
+        {
+            SearchLoading.IsVisible = false;
+            RecipeList.IsVisible = true;
 
-        // puts the button back once the search is done
-        FindButton.Text = "Find recipes";
-        FindButton.IsEnabled = true;
-        _isSearching = false;
+            // Restore the controls regardless of whether the request succeeded.
+            FindButton.Text = "Find recipes";
+            FindButton.IsEnabled = _ingredients.Count > 0;
+            _isSearching = false;
+        }
     }
 
     private async void OnFavoriteClicked(object? sender, EventArgs e)

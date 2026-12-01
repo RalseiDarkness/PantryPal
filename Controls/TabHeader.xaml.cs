@@ -31,6 +31,12 @@ public partial class TabHeader : ContentView
         }
     }
 
+    public bool ShowLogo
+    {
+        get => BrandLogo.IsVisible;
+        set => BrandLogo.IsVisible = value;
+    }
+
     private async void OnTabClicked(object? sender, EventArgs e)
     {
         var route = (string)((Button)sender!).CommandParameter;

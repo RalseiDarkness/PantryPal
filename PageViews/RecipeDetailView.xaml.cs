@@ -37,6 +37,8 @@ public partial class RecipeDetailView : ContentPage
         {
             IngredientsMissing.IsVisible = false;
         }
+
+        AnalysisExpandButton.IsVisible = _recipe.HasExpandableAnalysis;
     }
 
     protected override async void OnAppearing()
@@ -57,7 +59,6 @@ public partial class RecipeDetailView : ContentPage
         }
 
         AnalysisLoading.IsVisible = true;
-        AnalysisActivity.IsRunning = true;
         AnalysisStatus.IsVisible = false;
 
         try
@@ -66,6 +67,9 @@ public partial class RecipeDetailView : ContentPage
                 _recipe.RecipeID,
                 _pantryIngredients);
             BindingContext = _recipe;
+            AnalysisDetails.IsVisible = false;
+            AnalysisExpandButton.Text = "Show more";
+            AnalysisExpandButton.IsVisible = _recipe.HasExpandableAnalysis;
         }
         // Keep the SQL recipe visible if the optional on-demand AI request fails.
         catch (Exception exception) when (
@@ -80,9 +84,16 @@ public partial class RecipeDetailView : ContentPage
         }
         finally
         {
-            AnalysisActivity.IsRunning = false;
             AnalysisLoading.IsVisible = false;
         }
+    }
+
+    private void OnToggleAnalysisClicked(object? sender, EventArgs e)
+    {
+        AnalysisDetails.IsVisible = !AnalysisDetails.IsVisible;
+        AnalysisExpandButton.Text = AnalysisDetails.IsVisible
+            ? "Show less"
+            : "Show more";
     }
 
     // PopAsync takes this page off the top and shows the recipes page again

@@ -9,10 +9,16 @@
     <Grid RowDefinitions="Auto,*">
 
         <!-- Tabs and page name -->
-        <controls:TabHeader PageTitle="Welcome" />
+        <controls:TabHeader PageTitle="Welcome" ShowLogo="False" />
 
+        <VerticalStackLayout Grid.Row="1" Spacing="8" HorizontalOptions="Center" VerticalOptions="Center">
 
-        <VerticalStackLayout Grid.Row="1" Spacing="4" HorizontalOptions="Center" VerticalOptions="Center">
+            <Image Source="pantrypal_logo.png"
+                   Aspect="AspectFit"
+                   WidthRequest="420"
+                   HeightRequest="300"
+                   MaximumWidthRequest="480"
+                   HorizontalOptions="Center" />
 
             <Label FontSize="24"
             TextColor="{StaticResource PantryMutedText}"

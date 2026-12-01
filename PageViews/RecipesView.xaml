@@ -134,6 +134,14 @@
 
         </CollectionView>
 
+        <controls:LoadingPlaceholder x:Name="SearchLoading"
+                                    Grid.Row="1"
+                                    StatusMessage="Waking up PantryPal services and finding recipes..."
+                                    IsVisible="False"
+                                    HeightRequest="120"
+                                    HorizontalOptions="Center"
+                                    VerticalOptions="Center" />
+
         <!-- what will be searched, the button, and a status message -->
         <VerticalStackLayout Grid.Row="2" Spacing="8">
 

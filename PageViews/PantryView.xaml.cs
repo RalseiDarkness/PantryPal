@@ -1,6 +1,8 @@
 using PantryPal.Models;
 using PantryPal.Services;
 using System.Collections.ObjectModel;
+using System.Net.Http;
+using System.Text.Json;
 
 namespace PantryPal.PageViews;
 
@@ -20,6 +22,10 @@ public partial class PantryView : ContentPage
     // goes up by 1 every time the search box changes
     // a search only shows its results if no newer search started while it was waiting
     private int _searchNumber = 0;
+    private List<IngredientSuggestion> _currentSuggestions = [];
+    private string? _selectedImageURL;
+    private bool _hasLoadedIngredientImages;
+    private bool _isLoadingIngredientImages;
 
     // constructor, runs once when first opened
     ///Loads the local pantry and connects the API used for autocomplete.
@@ -32,6 +38,12 @@ public partial class PantryView : ContentPage
         DateEntry.Date = DateTime.Today; // default date is today
     }
 
+    protected override async void OnAppearing()
+    {
+        base.OnAppearing();
+        await LoadIngredientImagesAsync();
+    }
+
     // runs on every change in the search box, asks the database for matching names
     // async void is okay because it is an event handler
     private async void OnIngredientTextChanged(object? sender, TextChangedEventArgs e)
@@ -41,12 +53,15 @@ public partial class PantryView : ContentPage
         // this search gets the next number
         _searchNumber++;
         int mySearch = _searchNumber;
+        IngredientLoading.IsVisible = false;
+        _currentSuggestions.Clear();
+        _selectedImageURL = null;
 
         // wait for 2 letters
         string text = ReadBox(IngredientEntry);
         if (text.Length < 2)
         {
-            ShowSuggestions(new List<string>());
+            ShowSuggestions([]);
             return;
         }
 
@@ -55,48 +70,72 @@ public partial class PantryView : ContentPage
 
         if (mySearch != _searchNumber) return; // the user kept typing, a newer search takes over
 
+        SuggestionPanel.IsVisible = false;
+        IngredientLoading.IsVisible = true;
+
         try
         {
-            List<string> names = await _api.SearchIngredientsAsync(text);
+            List<IngredientSuggestion> names =
+                await _api.SearchIngredientsAsync(text);
             if (mySearch != _searchNumber) return; // the user typed more while this one was loading
 
+            _currentSuggestions = names;
+
             // leaves out what is already typed and what is already in the pantry, then keeps 5
-            var suggestions = new List<string>();
-            foreach (string name in names)
+            var suggestions = new List<IngredientSuggestion>();
+            foreach (IngredientSuggestion suggestion in names)
             {
-                if (suggestions.Count < 5 && name.ToLower() != text.ToLower() && !IsInPantry(name))
+                if (suggestions.Count < 5 &&
+                    !string.Equals(
+                        suggestion.IngredientName,
+                        text,
+                        StringComparison.OrdinalIgnoreCase) &&
+                    !IsInPantry(suggestion.IngredientName))
                 {
-                    suggestions.Add(name);
+                    suggestions.Add(suggestion);
                 }
             }
             ShowSuggestions(suggestions);
         }
         catch (Exception)
         {
+            if (mySearch != _searchNumber) return;
+
             // no internet, the api is down, or it took too long
-            ShowSuggestions(new List<string>());
+            ShowSuggestions([]);
             ShowError("Couldn't load suggestions, check your internet.");
+        }
+        finally
+        {
+            if (mySearch == _searchNumber)
+            {
+                IngredientLoading.IsVisible = false;
+            }
         }
     }
 
-    // puts the names in the suggestion box, hides the box when there are none
-    private void ShowSuggestions(List<string> names)
+    // puts the suggestions in the box, hides it when there are none
+    private void ShowSuggestions(List<IngredientSuggestion> suggestions)
     {
-        BindableLayout.SetItemsSource(SuggestionList, names); // BindableLayout makes one label per name
-        SuggestionPanel.IsVisible = names.Count > 0;
+        IngredientLoading.IsVisible = false;
+        BindableLayout.SetItemsSource(SuggestionList, suggestions);
+        SuggestionPanel.IsVisible = suggestions.Count > 0;
     }
 
     private void OnSuggestionTapped(object? sender, TappedEventArgs e)
     {
-        // sender is the label that was tapped, the ! tells c# it is never null here
-        var label = (Label)sender!;
+        if (sender is not Label { BindingContext: IngredientSuggestion suggestion })
+        {
+            return;
+        }
 
         // puts the tapped name in the search box
-        IngredientEntry.Text = label.Text;
+        IngredientEntry.Text = suggestion.IngredientName;
 
         // setting Text started a new search, bumping the number makes it skip its results
         _searchNumber++;
-        ShowSuggestions(new List<string>());
+        _selectedImageURL = suggestion.ImageURL;
+        ShowSuggestions([]);
 
         BrandEntry.Focus(); // moves the cursor to the brand box
     }
@@ -126,12 +165,20 @@ public partial class PantryView : ContentPage
 
         // makes the new item and adds it to the list on screen
         // ?? DateTime.Today means use today if no date was picked
+        string? imageURL = _selectedImageURL ??
+            _currentSuggestions.FirstOrDefault(suggestion =>
+                string.Equals(
+                    suggestion.IngredientName,
+                    name,
+                    StringComparison.OrdinalIgnoreCase))
+                ?.ImageURL;
         _items.Add(new PantryItem
         {
             Name = name,
             Brand = ReadBox(BrandEntry),
             Price = price,
-            Date = DateEntry.Date ?? DateTime.Today
+            Date = DateEntry.Date ?? DateTime.Today,
+            ImageURL = imageURL
         });
 
         if (!TrySave()) return;
@@ -210,5 +257,60 @@ public partial class PantryView : ContentPage
     {
         ErrorLabel.Text = message;
         ErrorLabel.IsVisible = true;
+    }
+
+    private async Task LoadIngredientImagesAsync()
+    {
+        if (_hasLoadedIngredientImages || _isLoadingIngredientImages)
+        {
+            return;
+        }
+
+        List<PantryItem> itemsMissingImages = _items
+            .Where(item => !item.HasValidImageURL)
+            .ToList();
+        if (itemsMissingImages.Count == 0)
+        {
+            _hasLoadedIngredientImages = true;
+            return;
+        }
+
+        _isLoadingIngredientImages = true;
+        try
+        {
+            Dictionary<string, string?> imageUrls =
+                await _api.GetIngredientImageUrlsAsync(
+                    itemsMissingImages.Select(item => item.Name));
+            bool updated = false;
+            foreach (PantryItem item in itemsMissingImages)
+            {
+                if (imageUrls.TryGetValue(item.Name, out string? imageURL) &&
+                    !string.IsNullOrWhiteSpace(imageURL))
+                {
+                    item.ImageURL = imageURL;
+                    updated = true;
+                }
+            }
+
+            if (updated)
+            {
+                TrySave();
+            }
+
+            _hasLoadedIngredientImages = true;
+        }
+        catch (Exception exception) when (
+            exception is HttpRequestException or
+                JsonException or
+                InvalidDataException or
+                OperationCanceledException)
+        {
+            Console.Error.WriteLine(
+                $"[PantryPal] Pantry ingredient images could not be loaded: {exception}");
+        }
+        finally
+        {
+            _isLoadingIngredientImages = false;
+        }
     }
 }

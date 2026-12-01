@@ -4,6 +4,7 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:models="clr-namespace:PantryPal.Models"
+             xmlns:controls="clr-namespace:PantryPal.Controls"
              x:Class="PantryPal.PageViews.RecipeDetailView"
              x:DataType="models:RecipeSearchResult"
              BackgroundColor="{StaticResource PantryBackground}">
@@ -12,9 +13,13 @@
     <Grid RowDefinitions="Auto,*" RowSpacing="12" Padding="24,16,24,0" MaximumWidthRequest="680">
 
         <!-- the shell's own back arrow is hidden, so this page has its own -->
-        <Button Text="Back to recipes" Clicked="OnBackClicked" HorizontalOptions="Start"
-                BackgroundColor="{StaticResource PantryCard}" TextColor="{StaticResource PantryText}"
-                FontFamily="OpenSansSemibold" CornerRadius="12" Padding="16,8" />
+        <Grid ColumnDefinitions="*,Auto">
+            <Button Grid.Column="0" Text="Back to recipes" Clicked="OnBackClicked" HorizontalOptions="Start"
+                    BackgroundColor="{StaticResource PantryCard}" TextColor="{StaticResource PantryText}"
+                    FontFamily="OpenSansSemibold" CornerRadius="12" Padding="16,8" />
+            <controls:BrandLogo Grid.Column="1" HorizontalOptions="End"
+                                VerticalOptions="Center" Margin="0,0,8,0" />
+        </Grid>
 
         <!-- ScrollView lets a long recipe scroll instead of getting cut off -->
         <ScrollView Grid.Row="1">
@@ -31,63 +36,84 @@
                 <Label Text="{Binding Summary}" Style="{StaticResource ItemDetail}" />
 
                 <!-- SQL-backed details display first; code-behind requests AI analysis on appearance. -->
-                <HorizontalStackLayout x:Name="AnalysisLoading" Spacing="8"
-                                       IsVisible="False">
-                    <ActivityIndicator x:Name="AnalysisActivity"
-                                       Color="{StaticResource PantryOrange}"
-                                       IsRunning="False" />
-                    <Label Text="Generating AI recipe analysis..."
-                           Style="{StaticResource ItemDetail}"
-                           VerticalOptions="Center" />
-                </HorizontalStackLayout>
+                <controls:LoadingPlaceholder x:Name="AnalysisLoading"
+                                             StatusMessage="Generating AI recipe analysis..."
+                                             IsVisible="False"
+                                             HeightRequest="120"
+                                             HorizontalOptions="Fill" />
                 <Label x:Name="AnalysisStatus" Style="{StaticResource ItemDetail}"
                        IsVisible="False" LineBreakMode="WordWrap" />
 
                 <Label Text="{Binding Overview}" Style="{StaticResource BodyText}"
                        IsVisible="{Binding HasOverview}" />
 
-                <Label Text="AI recommendation" Style="{StaticResource SectionTitle}"
-                       IsVisible="{Binding HasWhyItMatches}" />
-                <Label Text="{Binding WhyItMatches}" Style="{StaticResource BodyText}"
-                       IsVisible="{Binding HasWhyItMatches}" />
+                <VerticalStackLayout x:Name="AnalysisContent" Spacing="8">
+                    <Label Text="AI recommendation" Style="{StaticResource SectionTitle}"
+                           IsVisible="{Binding HasWhyItMatches}" />
+                    <Label Text="{Binding WhyItMatches}" Style="{StaticResource BodyText}"
+                           IsVisible="{Binding HasWhyItMatches}" />
 
-                <Label Text="Match assessment" Style="{StaticResource SectionTitle}"
-                       IsVisible="{Binding HasMatchAssessment}" />
-                <Label Text="{Binding MatchAssessment}" Style="{StaticResource BodyText}"
-                       IsVisible="{Binding HasMatchAssessment}" />
+                    <Label Text="Match assessment" Style="{StaticResource SectionTitle}"
+                           IsVisible="{Binding HasMatchAssessment}" />
+                    <Label Text="{Binding MatchAssessment}" Style="{StaticResource BodyText}"
+                           IsVisible="{Binding HasMatchAssessment}" />
+
+                    <VerticalStackLayout x:Name="AnalysisDetails" Spacing="8"
+                                         IsVisible="False">
+                        <!-- Optional AI evidence sections remain hidden when the API has no analysis. -->
+                        <Label Text="Region of Origin" Style="{StaticResource SectionTitle}"
+                               IsVisible="{Binding HasRegionOfOrigin}" />
+                        <Label Text="{Binding RegionOfOrigin}" Style="{StaticResource BodyText}"
+                               IsVisible="{Binding HasRegionOfOrigin}" />
+                        <Label Text="Origin Sources" Style="{StaticResource SectionTitle}"
+                               IsVisible="{Binding HasOriginSources}" />
+                        <Label Text="{Binding OriginSourcesText}" Style="{StaticResource BodyText}"
+                               IsVisible="{Binding HasOriginSources}" />
+
+                        <Label Text="Light or Filling" Style="{StaticResource SectionTitle}"
+                               IsVisible="{Binding HasMealHeaviness}" />
+                        <Label Text="{Binding MealHeavinessText}" Style="{StaticResource BodyText}"
+                               IsVisible="{Binding HasMealHeaviness}" />
+
+                        <Label Text="Potential Allergens" Style="{StaticResource SectionTitle}"
+                               IsVisible="{Binding HasPotentialAllergens}" />
+                        <Label Text="{Binding PotentialAllergensText}" Style="{StaticResource BodyText}"
+                               IsVisible="{Binding HasPotentialAllergens}" />
+                        <Label Text="Allergen Evidence" Style="{StaticResource SectionTitle}"
+                               IsVisible="{Binding HasAllergenExplanations}" />
+                        <Label Text="{Binding AllergenExplanationsText}" Style="{StaticResource BodyText}"
+                               IsVisible="{Binding HasAllergenExplanations}" />
+
+                        <Label Text="Other Considerations" Style="{StaticResource SectionTitle}"
+                               IsVisible="{Binding HasOtherConsiderations}" />
+                        <Label Text="{Binding OtherConsiderations}" Style="{StaticResource BodyText}"
+                               IsVisible="{Binding HasOtherConsiderations}" />
+                    </VerticalStackLayout>
+
+                    <Border BackgroundColor="{StaticResource PantryField}"
+                            Stroke="{StaticResource PantryCard}"
+                            StrokeThickness="2"
+                            StrokeShape="RoundRectangle 14"
+                            Padding="4,0"
+                            HorizontalOptions="Start"
+                            IsVisible="{Binding HasExpandableAnalysis}">
+                        <Button x:Name="AnalysisExpandButton"
+                                Text="Show more"
+                                TextColor="{StaticResource PantryOrange}"
+                                BackgroundColor="Transparent"
+                                FontFamily="OpenSansSemibold"
+                                FontSize="14"
+                                Padding="12,0"
+                                HeightRequest="44"
+                                HorizontalOptions="Start"
+                                IsVisible="False"
+                                Clicked="OnToggleAnalysisClicked" />
+                    </Border>
+                </VerticalStackLayout>
 
                 <Label Text="{Binding Difficulty, StringFormat='Difficulty: {0}'}"
                        Style="{StaticResource BodyText}"
                        IsVisible="{Binding HasDifficulty}" />
-
-                <!-- Optional AI evidence sections remain hidden when the API has no analysis. -->
-                <Label Text="Region of Origin" Style="{StaticResource SectionTitle}"
-                       IsVisible="{Binding HasRegionOfOrigin}" />
-                <Label Text="{Binding RegionOfOrigin}" Style="{StaticResource BodyText}"
-                       IsVisible="{Binding HasRegionOfOrigin}" />
-                <Label Text="Origin Sources" Style="{StaticResource SectionTitle}"
-                       IsVisible="{Binding HasOriginSources}" />
-                <Label Text="{Binding OriginSourcesText}" Style="{StaticResource BodyText}"
-                       IsVisible="{Binding HasOriginSources}" />
-
-                <Label Text="Light or Filling" Style="{StaticResource SectionTitle}"
-                       IsVisible="{Binding HasMealHeaviness}" />
-                <Label Text="{Binding MealHeavinessText}" Style="{StaticResource BodyText}"
-                       IsVisible="{Binding HasMealHeaviness}" />
-
-                <Label Text="Potential Allergens" Style="{StaticResource SectionTitle}"
-                       IsVisible="{Binding HasPotentialAllergens}" />
-                <Label Text="{Binding PotentialAllergensText}" Style="{StaticResource BodyText}"
-                       IsVisible="{Binding HasPotentialAllergens}" />
-                <Label Text="Allergen Evidence" Style="{StaticResource SectionTitle}"
-                       IsVisible="{Binding HasAllergenExplanations}" />
-                <Label Text="{Binding AllergenExplanationsText}" Style="{StaticResource BodyText}"
-                       IsVisible="{Binding HasAllergenExplanations}" />
-
-                <Label Text="Other Considerations" Style="{StaticResource SectionTitle}"
-                       IsVisible="{Binding HasOtherConsiderations}" />
-                <Label Text="{Binding OtherConsiderations}" Style="{StaticResource BodyText}"
-                       IsVisible="{Binding HasOtherConsiderations}" />
 
                 <!-- ingredients from the pantry and the ones still needed -->
                 <Label x:Name="IngredientsMatching" Text="You have" Style="{StaticResource SectionTitle}" />

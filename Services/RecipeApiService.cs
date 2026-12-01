@@ -26,25 +26,48 @@ public class RecipeApiService
     }
 
     // asks the database for ingredient names that match what was typed
-    public async Task<List<string>> SearchIngredientsAsync(string text)
+    public async Task<List<IngredientSuggestion>> SearchIngredientsAsync(string text)
     {
         // EscapeDataString makes spaces and symbols safe to put in a web address
         var url = new Uri(
             _apiBaseAddress,
             "api/ingredients/search?query=" + Uri.EscapeDataString(text));
 
-        // downloads the json and turns it into a list of IngredientResult objects
-        List<IngredientResult>? results = await Client.GetFromJsonAsync<List<IngredientResult>>(url);
+        return await Client.GetFromJsonAsync<List<IngredientSuggestion>>(url) ?? [];
+    }
 
-        // keeps just the names
-        var names = new List<string>();
-        if (results == null) return names;
-
-        foreach (IngredientResult result in results)
+    /// Gets optional image URLs for local pantry items in one API request.
+    public async Task<Dictionary<string, string?>> GetIngredientImageUrlsAsync(
+        IEnumerable<string> ingredientNames)
+    {
+        var names = ingredientNames
+            .Where(name => !string.IsNullOrWhiteSpace(name))
+            .Select(name => name.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        if (names.Count == 0)
         {
-            names.Add(result.IngredientName);
+            return new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
         }
-        return names;
+
+        var url = new Uri(_apiBaseAddress, "api/ingredients/images");
+        using var response = await Client.PostAsJsonAsync(
+            url,
+            new IngredientImageLookupRequest { IngredientNames = names });
+
+        if (!response.IsSuccessStatusCode)
+        {
+            var detail = await response.Content.ReadAsStringAsync();
+            throw new HttpRequestException(
+                $"Ingredient image lookup failed ({(int)response.StatusCode}): " +
+                detail,
+                null,
+                response.StatusCode);
+        }
+
+        return await response.Content.ReadFromJsonAsync<Dictionary<string, string?>>()
+            ?? throw new InvalidDataException(
+                "The ingredient image lookup response was empty.");
     }
 
     // finds recipes that use these ingredient names, the api puts the best matches first
@@ -333,6 +356,11 @@ public class RecipeApiService
     }
 
     private class RecipeDetailAnalysisRequest
+    {
+        public List<string> IngredientNames { get; set; } = new();
+    }
+
+    private class IngredientImageLookupRequest
     {
         public List<string> IngredientNames { get; set; } = new();
     }

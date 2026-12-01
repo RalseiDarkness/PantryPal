@@ -119,6 +119,48 @@ app.MapGet("/api/ingredients/search", async (
 .Produces<List<IngredientSuggestion>>(StatusCodes.Status200OK)
 .Produces(StatusCodes.Status400BadRequest);
 
+// A single SQL lookup hydrates images for the app's device-local pantry entries.
+app.MapPost("/api/ingredients/images", async (
+    IngredientImageLookupRequest request,
+    RecipeService recipeService,
+    CancellationToken cancellationToken,
+    ILogger<Program> logger) =>
+{
+    var ingredientNames = request.IngredientNames;
+    if (ingredientNames is null ||
+        ingredientNames.Count == 0 ||
+        ingredientNames.Any(name =>
+            string.IsNullOrWhiteSpace(name) || name.Trim().Length > 100))
+    {
+        return Results.BadRequest(new
+        {
+            error = "Provide one or more ingredient names of 1 to 100 characters."
+        });
+    }
+
+    try
+    {
+        var imageUrls = await recipeService.GetIngredientImageUrlsAsync(
+            ingredientNames,
+            cancellationToken);
+
+        return Results.Ok(imageUrls);
+    }
+    catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+    {
+        logger.LogDebug(
+            "Ingredient image lookup request was canceled by the client.");
+
+        return Results.StatusCode(StatusCodes.Status499ClientClosedRequest);
+    }
+})
+.WithName("GetIngredientImages")
+.WithSummary("Get stored image URLs for pantry ingredients.")
+.WithDescription(
+    "Returns the optional SQL image URL for each requested ingredient name.")
+.Produces<Dictionary<string, string?>>(StatusCodes.Status200OK)
+.Produces(StatusCodes.Status400BadRequest);
+
 // Lightweight SQL-only search remains available independently of AI recommendations.
 app.MapPost("/api/recipes/search", async (
     RecipeSearchRequest request,
