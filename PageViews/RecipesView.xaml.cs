@@ -1,5 +1,6 @@
 using PantryPal.Models;
 using PantryPal.Services;
+using PantryPal.Controls;
 using System.Net.Http;
 using System.Text.Json;
 
@@ -19,6 +20,7 @@ public partial class RecipesView : ContentPage
     // the pantry ingredient names that get searched
     private List<string> _ingredients = new List<string>();
     private bool _isSearching;
+    private readonly HashSet<int> _animatedRecipeIds = [];
 
     public RecipesView(
         RecipeApiService apiService,
@@ -87,6 +89,7 @@ public partial class RecipesView : ContentPage
             RecipeRecommendationResponse result =
                 await api_service.GetRecommendationsAsync(_ingredients);
             var recipes = result.Recipes;
+            _animatedRecipeIds.Clear();
             // RecipeList is the CollectionView, so binding the response displays the returned cards.
             RecipeList.ItemsSource = recipes;
 
@@ -175,6 +178,30 @@ public partial class RecipesView : ContentPage
             FindButton.IsEnabled = _ingredients.Count > 0;
             _isSearching = false;
         }
+    }
+
+    private async void OnRecipeCardBindingContextChanged(
+        object? sender,
+        EventArgs e)
+    {
+        await AnimateRecipeCardIfNeededAsync(sender as VisualElement);
+    }
+
+    private async void OnRecipeCardLoaded(object? sender, EventArgs e)
+    {
+        await AnimateRecipeCardIfNeededAsync(sender as VisualElement);
+    }
+
+    private async Task AnimateRecipeCardIfNeededAsync(VisualElement? card)
+    {
+        if (card?.BindingContext is not RecipeSearchResult recipe ||
+            card.Handler is null ||
+            !_animatedRecipeIds.Add(recipe.RecipeID))
+        {
+            return;
+        }
+
+        await ViewAnimations.FadeSlideInAsync(card);
     }
 
     private async void OnFavoriteClicked(object? sender, EventArgs e)

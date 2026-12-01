@@ -22,12 +22,17 @@
         </Grid>
 
         <!-- ScrollView lets a long recipe scroll instead of getting cut off -->
-        <ScrollView Grid.Row="1">
+        <ScrollView x:Name="RecipeContent"
+                    Grid.Row="1"
+                    Opacity="0"
+                    Loaded="OnRecipeContentLoaded">
             <VerticalStackLayout Spacing="8" Padding="0,0,0,24">
 
                 <!-- the Border rounds the photo corners, hidden when there is no photo -->
-                <Border IsVisible="{Binding HasImage}" StrokeThickness="0"
-                        StrokeShape="RoundRectangle 22" HeightRequest="260">
+                <Border x:Name="RecipeImageContainer"
+                        IsVisible="{Binding HasImage}" StrokeThickness="0"
+                        StrokeShape="RoundRectangle 22" HeightRequest="260"
+                        Scale="0.97">
                     <Image Source="{Binding ImageURL}" Aspect="AspectFill" />
                 </Border>
 
@@ -47,7 +52,8 @@
                 <Label Text="{Binding Overview}" Style="{StaticResource BodyText}"
                        IsVisible="{Binding HasOverview}" />
 
-                <VerticalStackLayout x:Name="AnalysisContent" Spacing="8">
+                <VerticalStackLayout x:Name="AnalysisContent" Spacing="8"
+                                     Opacity="0">
                     <Label Text="AI recommendation" Style="{StaticResource SectionTitle}"
                            IsVisible="{Binding HasWhyItMatches}" />
                     <Label Text="{Binding WhyItMatches}" Style="{StaticResource BodyText}"

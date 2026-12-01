@@ -1,6 +1,7 @@
 using System.Text.Json;
 using PantryPal.Models;
 using System;
+using PantryPal.Controls;
 using PantryPal.Services;
 
 namespace PantryPal.PageViews;
@@ -14,6 +15,7 @@ public partial class RecipeDetailView : ContentPage
     private readonly RecipeApiService _apiService;
     private readonly List<string> _pantryIngredients;
     private bool _analysisRequested;
+    private bool _recipeContentAnimated;
 
     // the recipes page passes in the recipe that was tapped
     /// Receives the selected result and a snapshot of the pantry used to find it.
@@ -70,6 +72,11 @@ public partial class RecipeDetailView : ContentPage
             AnalysisDetails.IsVisible = false;
             AnalysisExpandButton.Text = "Show more";
             AnalysisExpandButton.IsVisible = _recipe.HasExpandableAnalysis;
+            AnalysisLoading.IsVisible = false;
+            if (HasAnalysisPreviewOrDetails())
+            {
+                await ViewAnimations.FadeSlideInAsync(AnalysisContent);
+            }
         }
         // Keep the SQL recipe visible if the optional on-demand AI request fails.
         catch (Exception exception) when (
@@ -86,6 +93,30 @@ public partial class RecipeDetailView : ContentPage
         {
             AnalysisLoading.IsVisible = false;
         }
+    }
+
+    private async void OnRecipeContentLoaded(object? sender, EventArgs e)
+    {
+        if (_recipeContentAnimated)
+        {
+            return;
+        }
+
+        _recipeContentAnimated = true;
+        await ViewAnimations.FadeSlideInAsync(RecipeContent, verticalOffset: 5);
+        await ViewAnimations.FadeScaleInAsync(RecipeImageContainer);
+
+        if (_pantryIngredients.Count == 0 && HasAnalysisPreviewOrDetails())
+        {
+            await ViewAnimations.FadeSlideInAsync(AnalysisContent);
+        }
+    }
+
+    private bool HasAnalysisPreviewOrDetails()
+    {
+        return _recipe.HasWhyItMatches ||
+            _recipe.HasMatchAssessment ||
+            _recipe.HasExpandableAnalysis;
     }
 
     private void OnToggleAnalysisClicked(object? sender, EventArgs e)

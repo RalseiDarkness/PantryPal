@@ -43,7 +43,9 @@
                 <DataTemplate x:DataType="models:RecipeSearchResult">
 
                     <!-- Padding adds the gap under each card -->
-                    <Grid Padding="0,0,0,12">
+                    <Grid Padding="0,0,0,12"
+                          BindingContextChanged="OnRecipeCardBindingContextChanged"
+                          Loaded="OnRecipeCardLoaded">
 
                         <!-- Style of the border -->
                         <Border

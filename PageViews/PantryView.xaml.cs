@@ -1,5 +1,6 @@
 using PantryPal.Models;
 using PantryPal.Services;
+using PantryPal.Controls;
 using System.Collections.ObjectModel;
 using System.Net.Http;
 using System.Text.Json;
@@ -26,6 +27,8 @@ public partial class PantryView : ContentPage
     private string? _selectedImageURL;
     private bool _hasLoadedIngredientImages;
     private bool _isLoadingIngredientImages;
+    private readonly HashSet<PantryItem> _newlyAddedPantryItems = [];
+    private readonly HashSet<Image> _imagesStartedLoading = [];
 
     // constructor, runs once when first opened
     ///Loads the local pantry and connects the API used for autocomplete.
@@ -172,14 +175,16 @@ public partial class PantryView : ContentPage
                     name,
                     StringComparison.OrdinalIgnoreCase))
                 ?.ImageURL;
-        _items.Add(new PantryItem
+        var newItem = new PantryItem
         {
             Name = name,
             Brand = ReadBox(BrandEntry),
             Price = price,
             Date = DateEntry.Date ?? DateTime.Today,
             ImageURL = imageURL
-        });
+        };
+        _newlyAddedPantryItems.Add(newItem);
+        _items.Add(newItem);
 
         if (!TrySave()) return;
 
@@ -257,6 +262,62 @@ public partial class PantryView : ContentPage
     {
         ErrorLabel.Text = message;
         ErrorLabel.IsVisible = true;
+    }
+
+    private async void OnPantryCardBindingContextChanged(
+        object? sender,
+        EventArgs e)
+    {
+        await AnimatePantryCardIfNeededAsync(sender as VisualElement);
+    }
+
+    private async void OnPantryCardLoaded(object? sender, EventArgs e)
+    {
+        await AnimatePantryCardIfNeededAsync(sender as VisualElement);
+    }
+
+    private async Task AnimatePantryCardIfNeededAsync(VisualElement? card)
+    {
+        if (card?.BindingContext is not PantryItem item ||
+            card.Handler is null ||
+            !_newlyAddedPantryItems.Remove(item))
+        {
+            return;
+        }
+
+        await ViewAnimations.FadeScaleInAsync(card, initialScale: 0.985);
+    }
+
+    private async void OnPantryImagePropertyChanged(
+        object? sender,
+        System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (sender is not Image image)
+        {
+            return;
+        }
+
+        if (e.PropertyName == nameof(Image.Source))
+        {
+            _imagesStartedLoading.Remove(image);
+            image.Opacity = 0;
+            return;
+        }
+
+        if (e.PropertyName != nameof(Image.IsLoading))
+        {
+            return;
+        }
+
+        if (image.IsLoading)
+        {
+            _imagesStartedLoading.Add(image);
+            image.Opacity = 0;
+        }
+        else if (_imagesStartedLoading.Remove(image))
+        {
+            await ViewAnimations.FadeInAsync(image);
+        }
     }
 
     private async Task LoadIngredientImagesAsync()

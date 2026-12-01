@@ -63,7 +63,9 @@
                 <!-- x:DataType checks every {Binding} name against PantryItem -->
                 <DataTemplate x:DataType="models:PantryItem">
 
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Padding="0,0,0,12">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Padding="0,0,0,12"
+                          BindingContextChanged="OnPantryCardBindingContextChanged"
+                          Loaded="OnPantryCardLoaded">
 
                         <!--the border is the background and the labels are the text for every item-->
                         <Border BackgroundColor="{StaticResource PantryCard}" StrokeThickness="0"
@@ -84,7 +86,9 @@
                                         <Image Source="{Binding ImageURL}"
                                                Aspect="AspectFill"
                                                IsVisible="{Binding HasValidImageURL}"
-                                               BackgroundColor="Transparent" />
+                                               BackgroundColor="Transparent"
+                                               Opacity="0"
+                                               PropertyChanged="OnPantryImagePropertyChanged" />
                                     </Grid>
                                 </Border>
 

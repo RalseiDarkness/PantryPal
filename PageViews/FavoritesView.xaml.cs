@@ -1,6 +1,7 @@
 
 using PantryPal.Models;
 using PantryPal.Services;
+using PantryPal.Controls;
 
 namespace PantryPal.PageViews;
 
@@ -10,6 +11,7 @@ public partial class FavoritesView : ContentPage
     private readonly FavoriteService _favoriteService;
     private readonly RecipeApiService _apiService;
     private readonly PantryService _pantryService = new();
+    private readonly HashSet<int> _animatedFavoriteIds = [];
 
     public FavoritesView(
         FavoriteService favoriteService,
@@ -31,6 +33,7 @@ public partial class FavoritesView : ContentPage
             List<RecipeSearchResult> favorites =
                 await _favoriteService.GetFavoritesAsync();
 
+            _animatedFavoriteIds.Clear();
             FavoriteList.ItemsSource = favorites;
         }
         catch (Exception)
@@ -42,6 +45,30 @@ public partial class FavoritesView : ContentPage
                 "Couldn't load your saved recipes. Please try again.",
                 "OK");
         }
+    }
+
+    private async void OnFavoriteCardBindingContextChanged(
+        object? sender,
+        EventArgs e)
+    {
+        await AnimateFavoriteCardIfNeededAsync(sender as VisualElement);
+    }
+
+    private async void OnFavoriteCardLoaded(object? sender, EventArgs e)
+    {
+        await AnimateFavoriteCardIfNeededAsync(sender as VisualElement);
+    }
+
+    private async Task AnimateFavoriteCardIfNeededAsync(VisualElement? card)
+    {
+        if (card?.BindingContext is not RecipeSearchResult recipe ||
+            card.Handler is null ||
+            !_animatedFavoriteIds.Add(recipe.RecipeID))
+        {
+            return;
+        }
+
+        await ViewAnimations.FadeSlideInAsync(card);
     }
 
     private async void OnRecipeTapped(
