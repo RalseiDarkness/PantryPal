@@ -47,6 +47,26 @@ public partial class FavoritesView : ContentPage
         }
     }
 
+    private async void OnFavoriteClicked(object? sender, EventArgs e)
+    {
+        if (sender is not ImageButton button ||
+            button.BindingContext is not RecipeSearchResult recipe)
+        {
+            return;
+        }
+
+        bool wasFavorite = recipe.IsFavorite;
+        recipe.IsFavorite = !wasFavorite;
+        try
+        {
+            await _favoriteService.RemoveFavoriteAsync(recipe.RecipeID);
+        }
+        catch (Exception)
+        {
+            recipe.IsFavorite = wasFavorite;
+        }
+    }
+
     private async void OnFavoriteCardBindingContextChanged(
         object? sender,
         EventArgs e)
