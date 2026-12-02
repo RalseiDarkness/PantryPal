@@ -66,6 +66,15 @@
                                     Aspect="AspectFill"
                                     IsVisible="{Binding HasImage}"/>
 
+                                <ImageButton Grid.Row="0"
+                                         HorizontalOptions="End"
+                                         VerticalOptions="Start"
+                                         Source="{Binding FavoriteStar}"
+                                         WidthRequest="15"
+                                         HeightRequest="15"
+                                         Margin="10"
+                                         Clicked="OnFavoriteClicked" />
+
                                 <Label Grid.Row="1"
                                         Margin="13, 13, 13, 0"
                                         Text="{Binding Title}"

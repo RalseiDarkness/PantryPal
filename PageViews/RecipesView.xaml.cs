@@ -35,7 +35,7 @@ public partial class RecipesView : ContentPage
     // runs every time this tab is shown, so ingredients added on the pantry page show up right away
     /// Refreshes the names from local storage whenever the tab becomes visible,
     /// so pantry edits are reflected before the next search.
-    protected override void OnAppearing()
+    protected override async void OnAppearing()
     {
         base.OnAppearing();
 
@@ -56,6 +56,19 @@ public partial class RecipesView : ContentPage
         {
             IngredientsLabel.Text = "Searching with " + string.Join(", ", _ingredients);
             FindButton.IsEnabled = true;
+        }
+
+        if (RecipeList.ItemsSource is IEnumerable<RecipeSearchResult> recipes)
+        {
+            // Get the updated list of favorites from favorite service
+            var favorites = await _favoriteService.GetFavoritesAsync(); 
+            var favoriteIds = favorites.Select(f => f.RecipeID).ToHashSet();
+
+            foreach (var recipe in recipes)
+            {
+                // Setting IsFavorite automatically updates FavoriteStar in the UI
+                recipe.IsFavorite = favoriteIds.Contains(recipe.RecipeID);
+            }
         }
     }
 

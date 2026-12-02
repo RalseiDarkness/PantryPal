@@ -65,6 +65,8 @@ public partial class FavoritesView : ContentPage
         {
             recipe.IsFavorite = wasFavorite;
         }
+
+        OnAppearing();
     }
 
     private async void OnFavoriteCardBindingContextChanged(
