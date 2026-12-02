@@ -2,6 +2,8 @@
 using Microsoft.Maui.Devices;
 using PantryPal.PageViews;
 using PantryPal.Services;
+using CommunityToolkit.Maui;
+using CommunityToolkit.Maui.Views;
 
 namespace PantryPal;
 
@@ -15,6 +17,7 @@ public static class MauiProgram
 		var builder = MauiApp.CreateBuilder();
 		builder
 			.UseMauiApp<App>()
+			.UseMauiCommunityToolkitMediaElement(isAndroidForegroundServiceEnabled: false)
 			.ConfigureFonts(fonts =>
 			{
 				fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular");

@@ -91,13 +91,6 @@
                                         Style="{StaticResource ItemDetail}"
                                         FontSize="14"
                                         TextColor="black" />
-
-                                    <Image Grid.Column="1"
-                                        Margin="0, 0, 10, 0"
-                                        Source="{Binding MatchingImage}"
-                                        WidthRequest="30"
-                                        HeightRequest="30"/>
-
                                 </Grid>
 
                                 <Label Grid.Row="3"

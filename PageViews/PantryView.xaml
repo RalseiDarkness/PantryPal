@@ -159,9 +159,8 @@
 
             <controls:LoadingPlaceholder x:Name="IngredientLoading"
                                          Grid.Row="1"
-                                         StatusMessage="Loading your ingredients..."
                                          IsVisible="False"
-                                         HeightRequest="120"
+                                         HeightRequest="300"
                                          HorizontalOptions="Center" />
 
             <!-- optional details -->
