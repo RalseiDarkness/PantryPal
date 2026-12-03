@@ -6,19 +6,18 @@ using PantryPal.Services;
 
 namespace PantryPal.PageViews;
 
-/// Displays SQL recipe details immediately, then loads pantry-specific AI analysis
-/// when the page first appears.
+// Displays SQL recipe details immediately, then loads pantry-specific AI analysis
+// when the page first appears.
 public partial class RecipeDetailView : ContentPage
 {
-    // the recipe this page shows
+    // Holds the recipe displayed here and updated by the analysis response.
     private RecipeSearchResult _recipe;
     private readonly RecipeApiService _apiService;
     private readonly List<string> _pantryIngredients;
     private bool _analysisRequested;
     private bool _recipeContentAnimated;
 
-    // the recipes page passes in the recipe that was tapped
-    /// Receives the selected result and a snapshot of the pantry used to find it.
+    // Receives the selected recipe and pantry snapshot used for personalized analysis.
     public RecipeDetailView(
         RecipeSearchResult recipe,
         RecipeApiService apiService,
@@ -43,6 +42,7 @@ public partial class RecipeDetailView : ContentPage
         AnalysisExpandButton.IsVisible = _recipe.HasExpandableAnalysis;
     }
 
+    // Requests optional AI analysis once while keeping the stored recipe visible.
     protected override async void OnAppearing()
     {
         base.OnAppearing();
@@ -95,6 +95,7 @@ public partial class RecipeDetailView : ContentPage
         }
     }
 
+    // Reveals the recipe content and image after the page has entered the visual tree.
     private async void OnRecipeContentLoaded(object? sender, EventArgs e)
     {
         if (_recipeContentAnimated)
@@ -112,6 +113,7 @@ public partial class RecipeDetailView : ContentPage
         }
     }
 
+    // Determines whether any preview or expandable analysis content is available.
     private bool HasAnalysisPreviewOrDetails()
     {
         return _recipe.HasWhyItMatches ||
@@ -119,6 +121,7 @@ public partial class RecipeDetailView : ContentPage
             _recipe.HasExpandableAnalysis;
     }
 
+    // Expands or collapses the analysis already loaded on this page without another request.
     private void OnToggleAnalysisClicked(object? sender, EventArgs e)
     {
         AnalysisDetails.IsVisible = !AnalysisDetails.IsVisible;
@@ -133,7 +136,7 @@ public partial class RecipeDetailView : ContentPage
         await Navigation.PopAsync();
     }
 
-    // opens the recipe's website in the web browser
+    // Opens the recipe source only when its URL is available.
     private async void OnOpenSourceClicked(object? sender, EventArgs e)
     {
         if (!string.IsNullOrWhiteSpace(_recipe.SourceUrl))

@@ -9,8 +9,8 @@ using PantryPal.Api.Models;
 
 namespace PantryPal.Api.Services;
 
-/// Uses Azure AI Foundry's Responses API for recipe-origin research, full recipe
-/// analysis, and compact complexity ratings.
+// Uses Azure AI Foundry's Responses API for recipe-origin research, full recipe
+// analysis, and compact complexity ratings.
 public sealed class AzureAiRecipeAnalysisService
 {
     // Keep recommendation-page requests small and bounded; full analysis uses a
@@ -146,7 +146,7 @@ public sealed class AzureAiRecipeAnalysisService
     private readonly IConfiguration _configuration;
     private readonly ILogger<AzureAiRecipeAnalysisService> _logger;
 
-    /// Creates the service with a lazily initialized Foundry client.
+    // Creates the service with a lazily initialized Foundry client.
     public AzureAiRecipeAnalysisService(
         Lazy<ResponsesClient> client,
         IConfiguration configuration,
@@ -157,8 +157,8 @@ public sealed class AzureAiRecipeAnalysisService
         _logger = logger;
     }
 
-    /// Generates full analysis for the supplied recipes. Origin research, when
-    /// needed, is requested separately before the structured analysis request.
+    // Generates full analysis for the supplied recipes. Origin research, when
+    // needed, is requested separately before the structured analysis request.
 
     public async Task<AiRecipeAnalysis> AnalyzeAsync(
         IReadOnlyCollection<string> selectedIngredients,
@@ -235,8 +235,8 @@ public sealed class AzureAiRecipeAnalysisService
         return analysis!;
     }
 
-    /// Returns validated Easy/Medium/Hard ratings keyed by recipe ID. A failed
-    /// batch contributes no entries, allowing callers to retain successful batches.
+    // Returns validated Easy/Medium/Hard ratings keyed by recipe ID. A failed
+    // batch contributes no entries, allowing callers to retain successful batches.
 
     public async Task<IReadOnlyDictionary<int, string>> AnalyzeComplexitiesAsync(
         IReadOnlyCollection<RecipeSearchResult> recipes,
@@ -315,8 +315,8 @@ public sealed class AzureAiRecipeAnalysisService
         return results;
     }
 
-    /// Requests and validates one batch. Provider, transport, and parse failures
-    /// are logged and isolated so other batches can still contribute results.
+    // Requests and validates one batch. Provider, transport, and parse failures
+    // are logged and isolated so other batches can still contribute results.
     private async Task<ComplexityBatchResult> AnalyzeComplexityBatchAsync(
         string deployment,
         ComplexityBatch batch,
@@ -517,8 +517,8 @@ public sealed class AzureAiRecipeAnalysisService
         }
     }
 
-    /// Records operational metadata for a batch without logging prompts, recipe
-    /// text, or generated response content.
+    // Records operational metadata for a batch without logging prompts, recipe
+    // text, or generated response content.
     private void LogComplexityBatch(
         LogLevel level,
         ComplexityBatch batch,
@@ -555,15 +555,17 @@ public sealed class AzureAiRecipeAnalysisService
             exceptionDetails ?? "None");
     }
 
+    // Carries one bounded set of recipe IDs and its compact provider request body.
     private sealed record ComplexityBatch(
         int Number,
         RecipeSearchResult[] Recipes);
 
+    // Keeps each batch's parsed ratings and failure separate so successful batches can be retained.
     private sealed record ComplexityBatchResult(
         int Number,
         Dictionary<int, string> Results);
 
-    /// Validates the HTTPS endpoint and returns the deployment name. 
+    // Validates the HTTPS endpoint and returns the deployment name.
     private string GetConfiguredDeployment()
     {
         var endpointValue = _configuration["AzureOpenAI:Endpoint"];
@@ -579,7 +581,7 @@ public sealed class AzureAiRecipeAnalysisService
         return deployment;
     }
 
-    /// Normalizes an accepted model label to the API's canonical casing.
+    // Normalizes an accepted model label to the API's canonical casing.
     private static bool TryNormalizeDifficulty(
         string? value,
         out string difficulty)
@@ -594,8 +596,8 @@ public sealed class AzureAiRecipeAnalysisService
         return difficulty.Length > 0;
     }
 
-    /// Optionally researches unclear dish origins. Search failures return no
-    /// findings so structured analysis can use its explicit unknown-origin fallback.
+    // Optionally researches unclear dish origins. Search failures return no
+    // findings so structured analysis can use its explicit unknown-origin fallback.
     private async Task<string?> TryResearchOriginsAsync(
         string deployment,
         IReadOnlyCollection<RecipeSearchResult> recipes,
@@ -672,8 +674,8 @@ public sealed class AzureAiRecipeAnalysisService
         }
     }
 
-    /// Combines the matching and missing SQL ingredient lists into the complete
-    /// ingredient set available to AI analysis.
+    // Combines the matching and missing SQL ingredient lists into the complete
+    // ingredient set available to AI analysis.
     private static string[] GetRecipeIngredients(RecipeSearchResult recipe)
     {
         return recipe.MatchingIngredients
@@ -682,6 +684,7 @@ public sealed class AzureAiRecipeAnalysisService
             .ToArray();
     }
 
+    // Allows structured analysis to continue when optional origin research fails for a recoverable reason.
     private static bool IsRecoverableResearchFailure(Exception exception)
     {
         return exception switch
@@ -699,8 +702,8 @@ public sealed class AzureAiRecipeAnalysisService
         };
     }
 
-    /// Rejects incomplete, duplicated, unsupported, or malformed structured output
-    /// before it can be returned to the detail page.
+    // Rejects incomplete, duplicated, unsupported, or malformed structured output
+    // before it can be returned to the detail page.
     private static void ValidateAnalysis(
         AiRecipeAnalysis? analysis,
         IReadOnlyCollection<RecipeSearchResult> recipes)
@@ -768,7 +771,7 @@ public sealed class AzureAiRecipeAnalysisService
         }
     }
 
-    /// Checks an allergen label against the supported common-allergen set.
+    // Checks an allergen label against the supported common-allergen set.
     private static bool IsCommonAllergen(string allergen)
     {
         return allergen.ToLowerInvariant() is

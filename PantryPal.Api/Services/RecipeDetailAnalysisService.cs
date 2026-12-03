@@ -6,8 +6,8 @@ using PantryPal.Api.Models;
 
 namespace PantryPal.Api.Services;
 
-/// Loads SQL recipe details and adds the full AI analysis requested by the detail
-/// page. Successful results are cached for each recipe and pantry context.
+// Loads SQL recipe details and adds the full AI analysis requested by the detail
+// page. Successful results are cached for each recipe and pantry context.
 public sealed class RecipeDetailAnalysisService
 {
     private static readonly TimeSpan CacheDuration = TimeSpan.FromHours(1);
@@ -16,7 +16,7 @@ public sealed class RecipeDetailAnalysisService
     private readonly AzureAiRecipeAnalysisService _aiService;
     private readonly IMemoryCache _cache;
 
-    /// Creates the detail-analysis service with SQL, AI, and cache dependencies.
+    // Creates the detail-analysis service with SQL, AI, and cache dependencies.
     public RecipeDetailAnalysisService(
         IRecipeRecommendationDataSource recipeService,
         AzureAiRecipeAnalysisService aiService,
@@ -28,11 +28,11 @@ public sealed class RecipeDetailAnalysisService
     }
 
 
-    /// Resolves pantry names, verifies that the recipe matches those ingredients,
-    /// and returns the recipe with cached or newly generated AI analysis.
+    // Resolves pantry names, verifies that the recipe matches those ingredients,
+    // and returns the recipe with cached or newly generated AI analysis.
 
-    /// The analyzed recipe, or <see langword="null"/> when it is not among the
-    /// matching SQL results.
+    // The analyzed recipe, or null when it is not among the
+    // matching SQL results.
     public async Task<RecipeSearchResult?> AnalyzeRecipeAsync(
         int recipeId,
         IReadOnlyCollection<string> ingredientNames,
@@ -116,6 +116,7 @@ public sealed class RecipeDetailAnalysisService
         return recipe;
     }
 
+    // Hashes recipe and pantry context so cached analysis is reused only for equivalent requests.
     private static string CreateCacheKey(
         RecipeSearchResult recipe,
         IReadOnlyCollection<string> selectedIngredients)
@@ -138,6 +139,7 @@ public sealed class RecipeDetailAnalysisService
         return $"recipe-detail-analysis:{recipe.RecipeID}:{contextHash}";
     }
 
+    // Copies validated AI fields onto the SQL recipe model returned to the detail page.
     private static void ApplyAnalysis(
         RecipeSearchResult recipe,
         AiRecipeAnalysisItem analysis)

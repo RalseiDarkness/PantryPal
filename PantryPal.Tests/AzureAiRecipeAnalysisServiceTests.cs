@@ -12,8 +12,8 @@ using PantryPal.Api.Services;
 
 namespace PantryPal.Tests;
 
-/// Exercises Foundry request construction and recommendation fallbacks through a
-/// mocked HTTP transport; these tests do not contact Azure.
+// Exercises Foundry request construction and recommendation fallbacks through a
+// mocked HTTP transport; these tests do not contact Azure.
 
 public class AzureAiRecipeAnalysisServiceTests
 {
@@ -785,7 +785,7 @@ public class AzureAiRecipeAnalysisServiceTests
         };
     }
 
-    /// Routes mocked Responses API calls to test-configured replies.
+    // Routes mocked Responses API calls to test-configured replies.
     private sealed class ResponsesHandler(
         HttpStatusCode statusCode,
         string responseBody = "",

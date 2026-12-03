@@ -5,10 +5,11 @@ using PantryPal.Api.Services;
 
 namespace PantryPal.Tests;
 
-/// Tests SQL service input validation and ID normalization without opening a
-/// database connection.
+// Tests SQL service input validation and ID normalization without opening a
+// database connection.
 public class RecipeServiceTests
 {
+    // Rejects result limits that cannot produce a useful recipe list.
     [Theory]
     [InlineData(0)]
     [InlineData(-1)]
@@ -24,6 +25,7 @@ public class RecipeServiceTests
                 maximumResults: maximumResults));
     }
 
+    // Keeps the first-seen order while removing repeated ingredient IDs.
     [Fact]
     public void NormalizeIngredientIds_RemovesDuplicatesAndPreservesOrder()
     {
@@ -32,6 +34,7 @@ public class RecipeServiceTests
         Assert.Equal([5, 8], normalized);
     }
 
+    // Creates the SQL service with a credential that is never used by these validation tests.
     private static RecipeService CreateRecipeService()
     {
         var connectionFactory = new SqlConnectionFactory(

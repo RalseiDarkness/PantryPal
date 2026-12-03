@@ -36,9 +36,9 @@ public static class ApiBaseAddressSelector
         return new Uri(ReleaseApiBaseAddress);
     }
 
+    // Validates a Debug API URL and normalizes it for resolving relative endpoint paths.
     private static Uri ParseBaseAddress(string value)
     {
-        // Require an origin-like base URL so relative API paths resolve predictably.
         if (!Uri.TryCreate(value, UriKind.Absolute, out var address) ||
             (address.Scheme != Uri.UriSchemeHttp &&
              address.Scheme != Uri.UriSchemeHttps) ||

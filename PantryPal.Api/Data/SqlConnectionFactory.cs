@@ -5,8 +5,8 @@ using Microsoft.Data.SqlClient;
 
 namespace PantryPal.Api.Data;
 
-/// Opens Azure SQL connections using the API's Entra ID credential and bounded
-/// retries for transient database failures.
+// Opens Azure SQL connections using the API's Entra ID credential and bounded
+// retries for transient database failures.
 public class SqlConnectionFactory
 {
     // Bound token acquisition, retries, and backoff together so a paused or
@@ -25,7 +25,7 @@ public class SqlConnectionFactory
     private const string Database =
         "Sophomore-Project-DB";
 
-    /// Creates a connection factory using the configured identity and logger.
+    // Creates a connection factory using the configured identity and logger.
     public SqlConnectionFactory(
         TokenCredential credential,
         ILogger<SqlConnectionFactory> logger)
@@ -34,8 +34,8 @@ public class SqlConnectionFactory
         _logger = logger;
     }
 
-    /// Acquires a SQL access token and opens a connection within the overall
-    /// connection window. The caller owns and must dispose the returned connection.
+    // Acquires a SQL access token and opens a connection within the overall
+    // connection window. The caller owns and must dispose the returned connection.
     public async Task<SqlConnection> CreateConnectionAsync(
         CancellationToken cancellationToken = default)
     {
@@ -148,10 +148,9 @@ public class SqlConnectionFactory
         }
     }
 
+    // Calculates exponential backoff and caps it to keep retries within the connection window.
     private static TimeSpan GetRetryDelay(int retryAttempt)
     {
-        // Exponential backoff is capped so repeated transient errors cannot leave
-        // a request sleeping longer than the configured maximum delay.
         var seconds = Math.Min(
             InitialRetryDelay.TotalSeconds * Math.Pow(2, retryAttempt),
             MaximumRetryDelay.TotalSeconds);
@@ -159,10 +158,9 @@ public class SqlConnectionFactory
         return TimeSpan.FromSeconds(seconds);
     }
 
+    // Retries only SQL errors classified as temporary; permanent failures surface immediately.
     private static bool IsTransient(SqlException exception)
     {
-        // Keep permanent authentication, permission, and configuration failures
-        // visible immediately instead of retrying them as if they were outages.
         return exception.Errors
             .Cast<SqlError>()
             .Any(error => error.Number is

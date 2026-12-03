@@ -3,8 +3,8 @@ using PantryPal.Api.Models;
 
 namespace PantryPal.Api.Services;
 
-/// Coordinates pantry validation, SQL recipe matching, and lightweight AI
-/// complexity classification for the initial results list.
+// Coordinates pantry validation, SQL recipe matching, and lightweight AI
+// complexity classification for the initial results list.
 public sealed class RecipeRecommendationService
 {
     // Keep SQL's result limit aligned with the front-page list and batched AI
@@ -15,7 +15,7 @@ public sealed class RecipeRecommendationService
     private readonly AzureAiRecipeAnalysisService _aiService;
     private readonly ILogger<RecipeRecommendationService> _logger;
 
-    /// Creates a recommendation coordinator for SQL and AI services.
+    // Creates a recommendation coordinator for SQL and AI services.
     public RecipeRecommendationService(
         IRecipeRecommendationDataSource recipeService,
         AzureAiRecipeAnalysisService aiService,
@@ -26,11 +26,11 @@ public sealed class RecipeRecommendationService
         _logger = logger;
     }
 
-    /// Validates pantry IDs, loads up to the configured result limit from SQL, and
-    /// enriches the matches with complexity ratings when AI is available.
-    ///
-    /// A complexity failure does not discard SQL matches; affected recipes are
-    /// returned with an unavailable rating and an explanatory response field.
+    // Validates pantry IDs, loads up to the configured result limit from SQL, and
+    // enriches the matches with complexity ratings when AI is available.
+
+    // A complexity failure does not discard SQL matches; affected recipes are
+    // returned with an unavailable rating and an explanatory response field.
     public async Task<RecipeRecommendationResponse> GetRecommendationsAsync(
         IReadOnlyCollection<int> ingredientIds,
         CancellationToken cancellationToken = default)
@@ -110,8 +110,8 @@ public sealed class RecipeRecommendationService
         return result;
     }
 
-    /// Resolves pantry names through SQL, rejects unknown names, then delegates to
-    /// the ID-based recommendation flow.
+    // Resolves pantry names through SQL, rejects unknown names, then delegates to
+    // the ID-based recommendation flow.
     public async Task<RecipeRecommendationResponse> GetRecommendationsAsync(
         IReadOnlyCollection<string> ingredientNames,
         CancellationToken cancellationToken = default)

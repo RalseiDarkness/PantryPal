@@ -6,22 +6,23 @@ using System.Text.Json;
 
 namespace PantryPal.PageViews;
 
-/// Shows SQL-ranked recipe matches and their lightweight AI complexity ratings,
-/// then opens a selected recipe with its current pantry context.
+// Shows SQL-ranked recipe matches and their lightweight AI complexity ratings,
+// then opens a selected recipe with its current pantry context.
 public partial class RecipesView : ContentPage
 {
-    // reads the same pantry.json the pantry page saves
+    // Reads the same local pantry file that the My Pantry page updates.
     private readonly PantryService pantry_service = new();
 
-    // asks the api for recipes from the database
+    // Retrieves recipe matches and full analysis from the API.
     private readonly RecipeApiService api_service;
     private readonly FavoriteService _favoriteService;
 
-    // the pantry ingredient names that get searched
+    // Snapshot of pantry names used for this search and the recipe detail request.
     private List<string> _ingredients = new List<string>();
     private bool _isSearching;
     private readonly HashSet<int> _animatedRecipeIds = [];
 
+    // Connects the recipe, favorite, and pantry services to the page.
     public RecipesView(
         RecipeApiService apiService,
         FavoriteService favoriteService)
@@ -32,15 +33,12 @@ public partial class RecipesView : ContentPage
         _favoriteService = favoriteService;
     }
 
-    // runs every time this tab is shown, so ingredients added on the pantry page show up right away
-    /// Refreshes the names from local storage whenever the tab becomes visible,
-    /// so pantry edits are reflected before the next search.
-    protected override async void OnAppearing()
+    // Refreshes pantry names and favorite flags whenever the recipes tab appears.
+        protected override async void OnAppearing()
     {
         base.OnAppearing();
 
-        // gets just the name of every saved pantry item
-        // Only ingredient names leave local storage; brand, price, and date stay on the device.
+        // Only ingredient names leave local storage; other pantry details remain on the device.
         _ingredients.Clear();
         foreach (PantryItem item in pantry_service.Load())
         {
@@ -60,18 +58,18 @@ public partial class RecipesView : ContentPage
 
         if (RecipeList.ItemsSource is IEnumerable<RecipeSearchResult> recipes)
         {
-            // Get the updated list of favorites from favorite service
+            // Refresh the favorite flags so the visible recipe cards match saved data.
             var favorites = await _favoriteService.GetFavoritesAsync(); 
             var favoriteIds = favorites.Select(f => f.RecipeID).ToHashSet();
 
             foreach (var recipe in recipes)
             {
-                // Setting IsFavorite automatically updates FavoriteStar in the UI
                 recipe.IsFavorite = favoriteIds.Contains(recipe.RecipeID);
             }
         }
     }
 
+    // Loads matching recipes and their favorite state without blocking the UI.
     private async void OnFindClicked(object? sender, EventArgs e)
     {
         if (_isSearching)
@@ -87,7 +85,7 @@ public partial class RecipesView : ContentPage
         }
 
         _isSearching = true;
-        // turns the button off so it can't be pressed twice while searching
+        // Prevent duplicate requests while this asynchronous search is in progress.
         FindButton.IsEnabled = false;
         FindButton.Text = "Searching...";
         StatusLabel.Text = "";
@@ -103,7 +101,7 @@ public partial class RecipesView : ContentPage
                 await api_service.GetRecommendationsAsync(_ingredients);
             var recipes = result.Recipes;
             _animatedRecipeIds.Clear();
-            // RecipeList is the CollectionView, so binding the response displays the returned cards.
+            // Updating the CollectionView source displays the API response as recipe cards.
             RecipeList.ItemsSource = recipes;
 
             if (recipes.Count == 0)
@@ -193,6 +191,7 @@ public partial class RecipesView : ContentPage
         }
     }
 
+    // Animates a result card when it receives a recipe binding.
     private async void OnRecipeCardBindingContextChanged(
         object? sender,
         EventArgs e)
@@ -200,11 +199,13 @@ public partial class RecipesView : ContentPage
         await AnimateRecipeCardIfNeededAsync(sender as VisualElement);
     }
 
+    // Animates a result card when it enters the visual tree.
     private async void OnRecipeCardLoaded(object? sender, EventArgs e)
     {
         await AnimateRecipeCardIfNeededAsync(sender as VisualElement);
     }
 
+    // Plays the entrance animation once for each recipe result.
     private async Task AnimateRecipeCardIfNeededAsync(VisualElement? card)
     {
         if (card?.BindingContext is not RecipeSearchResult recipe ||
@@ -217,6 +218,7 @@ public partial class RecipesView : ContentPage
         await ViewAnimations.FadeSlideInAsync(card);
     }
 
+    // Toggles the selected recipe's favorite state and persists the change.
     private async void OnFavoriteClicked(object? sender, EventArgs e)
     {
         if (sender is not ImageButton button ||
@@ -245,15 +247,14 @@ public partial class RecipesView : ContentPage
         }
     }
 
+    // Opens the selected recipe with the pantry snapshot used for its search.
     private async void OnRecipeTapped(object? sender, TappedEventArgs e)
     {
-        // sender is the card that was tapped, its BindingContext is the recipe on that card
-        // the ! tells c# sender is never null here
+        // The tapped card's binding context contains the selected recipe.
         var card = (Border)sender!;
         var recipe = (RecipeSearchResult)card.BindingContext;
 
-        // Keep the pantry snapshot with the selected recipe for its personalized detail analysis.
-        // PushAsync puts the recipe page on top of this one, its back button takes it off again
+        // Pass a pantry snapshot so detail analysis uses the same ingredients as this search.
         await Navigation.PushAsync(new RecipeDetailView(
             recipe,
             api_service,

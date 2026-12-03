@@ -3,11 +3,11 @@ using PantryPal.PageViews;
 
 namespace PantryPal;
 
-/// Defines the top-level tab navigation and lazily creates the main pantry and
-/// recipe pages through dependency injection.
+// Defines the top-level tab navigation and lazily creates the main pantry and
+// recipe pages through dependency injection.
 public partial class AppShell : Shell
 {
-	/// Initializes Shell page templates and selects the Welcome tab.
+	// Initializes Shell page templates and selects the Welcome tab.
 	public AppShell(IServiceProvider services)
 	{
 		InitializeComponent();
@@ -18,7 +18,7 @@ public partial class AppShell : Shell
 		FavoritesContent.ContentTemplate =
 			new DataTemplate(() => services.GetRequiredService<FavoritesView>());
 
-        // the app opens on HomePage.
+        // Start on the welcome page; the other tabs are created when first selected.
         MainTabs.CurrentItem = HomePage;
     }
 }

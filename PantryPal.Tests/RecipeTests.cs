@@ -3,10 +3,10 @@ using System.Text.Json;
 
 namespace PantryPal.Tests;
 
-// checks the text the recipe pages show, no internet needed
+// Verifies recipe instruction parsing and pantry-match text without network access.
 public class RecipeTests
 {
-    // the database stores steps as html, the app shows them as numbered plain text
+    // Converts stored ordered-list HTML into numbered text for the cooking guide.
     [Fact]
     public void Steps_TurnsHtmlIntoNumberedSteps()
     {
@@ -18,6 +18,7 @@ public class RecipeTests
         Assert.Equal(["1. Boil the milk.", "2. Add salt & pepper."], recipe.Steps);
     }
 
+    // Confirms markup, entities, and line breaks are normalized into readable steps.
     [Fact]
     public void GetInstructionSteps_HandlesHtmlFormattingAndEntities()
     {
@@ -34,6 +35,7 @@ public class RecipeTests
             recipe.GetInstructionSteps());
     }
 
+    // Ensures API deserialization preserves the original instructions and parsed steps.
     [Fact]
     public void Instructions_ArePreservedWhenDeserializingApiRecipeResponse()
     {
@@ -56,13 +58,14 @@ public class RecipeTests
         Assert.Equal(["Simmer for 20 minutes."], recipe.GetInstructionSteps());
     }
 
-    // no instructions means no steps instead of a crash
+    // Missing instructions produce an empty step list instead of a parsing error.
     [Fact]
     public void Steps_IsEmptyWithoutInstructions()
     {
         Assert.Empty(new RecipeSearchResult().Steps);
     }
 
+    // Empty or non-readable HTML should not create blank instruction cards.
     [Theory]
     [InlineData(null)]
     [InlineData("")]
@@ -74,7 +77,7 @@ public class RecipeTests
         Assert.Empty(recipe.GetInstructionSteps());
     }
 
-    // the card counts what you have and what you need
+    // Confirms the recipe card reports pantry matches and missing ingredients accurately.
     [Fact]
     public void MatchText_CountsIngredients()
     {

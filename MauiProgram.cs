@@ -7,11 +7,11 @@ using CommunityToolkit.Maui.Views;
 
 namespace PantryPal;
 
-/// Configures the MAUI application, platform-specific API address, and services
-/// injected into the app's pages.
+// Configures the MAUI application, platform-specific API address, and services
+// injected into the app's pages.
 public static class MauiProgram
 {
-    /// Builds and returns the configured MAUI application.
+    // Builds and returns the configured MAUI application.
 	public static MauiApp CreateMauiApp()
 	{
 		var builder = MauiApp.CreateBuilder();

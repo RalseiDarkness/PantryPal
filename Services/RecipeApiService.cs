@@ -6,17 +6,15 @@ using PantryPal.Models;
 
 namespace PantryPal.Services;
 
-// talks to the PantryPal.Api website, the api is what reads the azure database
-// the app never connects to the database itself, so no passwords or keys live in the app
+// Sends app requests to PantryPal.Api; only the API connects to Azure SQL.
 public class RecipeApiService
 {
-    // HttpClient sends web requests, one is shared by the whole app
-    // Leaves time for the database and the separate AI research and analysis requests.
+    // Share one client and allow time for database and AI requests to complete.
     private static readonly HttpClient Client = new HttpClient { Timeout = TimeSpan.FromSeconds(180) };
     private readonly Uri _apiBaseAddress;
     private readonly ILogger<RecipeApiService> _logger;
 
-    /// Creates the client using the platform-selected API base address.
+    // Creates the client using the platform-selected API base address.
     public RecipeApiService(
         Uri apiBaseAddress,
         ILogger<RecipeApiService> logger)
@@ -25,7 +23,7 @@ public class RecipeApiService
         _logger = logger;
     }
 
-    // asks the database for ingredient names that match what was typed
+    // Requests SQL-backed ingredient suggestions for the user's current search text.
     public async Task<List<IngredientSuggestion>> SearchIngredientsAsync(string text)
     {
         // EscapeDataString makes spaces and symbols safe to put in a web address
@@ -36,7 +34,7 @@ public class RecipeApiService
         return await Client.GetFromJsonAsync<List<IngredientSuggestion>>(url) ?? [];
     }
 
-    /// Gets optional image URLs for local pantry items in one API request.
+    // Gets optional image URLs for local pantry items in one API request.
     public async Task<Dictionary<string, string?>> GetIngredientImageUrlsAsync(
         IEnumerable<string> ingredientNames)
     {
@@ -70,30 +68,30 @@ public class RecipeApiService
                 "The ingredient image lookup response was empty.");
     }
 
-    // finds recipes that use these ingredient names, the api puts the best matches first
+    // Searches for recipes using the supplied pantry ingredient names.
     public async Task<List<RecipeSearchResult>> FindRecipesAsync(List<string> ingredientNames)
     {
         var url = new Uri(_apiBaseAddress, "api/recipes/search");
 
-        // PostAsJsonAsync turns the request into json like { "ingredientNames": ["eggs", "milk"] } and sends it
+        // Send the pantry names as JSON to the SQL-backed search endpoint.
         var request = new RecipeRequest { IngredientNames = ingredientNames };
         HttpResponseMessage response = await Client.PostAsJsonAsync(url, request);
 
-        // stops here with an error if the api didn't send back recipes
+        // Fail before deserialization when the API reports an unsuccessful response.
         response.EnsureSuccessStatusCode();
 
-        // turns the json reply into a list of RecipeSearchResult objects
+        // Convert matching recipe rows into models used by the result cards.
         List<RecipeSearchResult>? recipes = await response.Content.ReadFromJsonAsync<List<RecipeSearchResult>>();
         if (recipes == null) return new List<RecipeSearchResult>();
         return recipes;
     }
 
-    // finds recipes that use these specific recipes names, the api gives specific recipe 
+    // Retrieves the full recipe catalog from the API.
     public async Task<List<RecipeSearchResult>> FindRecipeTitleAsync()
     {
         var url = new Uri(_apiBaseAddress, "api/recipes");
 
-        // ask api to send all recipes in database
+        // Request the complete catalog used by this legacy search path.
         HttpResponseMessage response = await Client.GetAsync(url);
 
         if (!response.IsSuccessStatusCode)
@@ -103,17 +101,17 @@ public class RecipeApiService
                 response.EnsureSuccessStatusCode();
             }
 
-        // stops here with an error if the api didn't send back recipe
+        // Do not attempt to deserialize an unsuccessful response as recipe data.
         response.EnsureSuccessStatusCode();
 
-        // turns the json reply into a list of RecipeSearchResult object
+        // Convert the response into models that the recipe pages can display.
         List<RecipeSearchResult>? recipes = await response.Content.ReadFromJsonAsync<List<RecipeSearchResult>>();
         if (recipes == null) return new List<RecipeSearchResult>();
         return recipes;
     }
-    /// Requests up to 100 SQL matches with lightweight complexity ratings for the
-    /// initial recipe list. The API resolves pantry names, then returns ranked
-    /// recipes with an optional Easy/Medium/Hard rating for each.
+    // Requests up to 100 SQL matches with lightweight complexity ratings for the
+    // initial recipe list. The API resolves pantry names, then returns ranked
+    // recipes with an optional Easy/Medium/Hard rating for each.
     public async Task<RecipeRecommendationResponse> GetRecommendationsAsync(
         List<string> ingredientNames)
     {
@@ -196,6 +194,7 @@ public class RecipeApiService
         }
     }
 
+    // Resolves each pantry name to an exact API suggestion and collects its validated database IDs.
     private async Task<List<int>> ResolveIngredientIdsAsync(
         IEnumerable<string> ingredientNames)
     {
@@ -294,8 +293,8 @@ public class RecipeApiService
         return ingredientIds.ToList();
     }
 
-    /// Requests full analysis only after a recipe is opened, passing the selected
-    /// pantry names so the API can personalize and cache the result.
+    // Requests full analysis only after a recipe is opened, passing the selected
+    // pantry names so the API can personalize and cache the result.
     public async Task<RecipeSearchResult> GetRecipeAnalysisAsync(
         int recipeId,
         List<string> ingredientNames)
@@ -336,7 +335,7 @@ public class RecipeApiService
             "The recipe analysis response was empty.");
     }
 
-    // one ingredient from the search, the api also sends ids but only the name is needed
+    // Matches the API's ingredient search response, including its legacy ID field name.
     private class IngredientResult
     {
         public string IngredientName { get; set; } = "";
@@ -344,22 +343,25 @@ public class RecipeApiService
         [JsonPropertyName("ingredientIDs")]
         public List<int> IngredientIds { get; set; } = new();
     }
-    // what gets sent to the api when searching for recipes
+    // Request body for the SQL recipe-search endpoint.
     private class RecipeRequest
     {
         public List<string> IngredientNames { get; set; } = new List<string>();
     }
 
+    // Request body for recommendation searches that have been resolved to database IDs.
     private class RecommendationRequest
     {
         public List<int> IngredientIds { get; set; } = new();
     }
 
+    // Pantry context sent when requesting a selected recipe's full AI analysis.
     private class RecipeDetailAnalysisRequest
     {
         public List<string> IngredientNames { get; set; } = new();
     }
 
+    // Ingredient names sent to the API's pantry image lookup endpoint.
     private class IngredientImageLookupRequest
     {
         public List<string> IngredientNames { get; set; } = new();

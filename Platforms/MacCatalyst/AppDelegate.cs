@@ -2,7 +2,7 @@
 
 namespace PantryPal;
 
-/// Connects the Mac Catalyst lifecycle to the shared MAUI app builder.
+// Connects the Mac Catalyst lifecycle to the shared MAUI app builder.
 [Register("AppDelegate")]
 public class AppDelegate : MauiUIApplicationDelegate
 {

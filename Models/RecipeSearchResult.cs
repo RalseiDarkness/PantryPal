@@ -5,27 +5,25 @@ using System.Text.RegularExpressions;
 
 namespace PantryPal.Models;
 
-// one recipe sent back by the api
-// the property names match the api's json, capitals don't matter when it's read
 // Client-side recipe contract deserialized from PantryPal.Api, including SQL
 // matches and optional AI fields used by the recipe detail page.
 
 public class RecipeSearchResult : INotifyPropertyChanged
 {
-    //Stable recipe ID used for detail-analysis requests.
+    // Stable database ID used to request the full analysis for this recipe.
     public int RecipeID { get; set; }
     public string Title { get; set; } = "";
     public string? ImageURL { get; set; }
     public int? ReadyInMinutes { get; set; }
     public int? Servings { get; set; }
 
-    // link to the website the recipe came from
+    // Optional source website displayed on the detail page.
     public string? SourceUrl { get; set; }
 
-    // the steps, the database stores them as html like <ol><li>step</li></ol>
+    // Instructions may contain HTML from the source recipe; GetInstructionSteps parses it for display.
     public string? Instructions { get; set; }
 
-    //Counts and percentage used to describe the pantry match.
+    // Pantry overlap counts and percentage used on the recipe card.
     public int MatchingIngredientCount { get; set; }
     public int MissingIngredientCount { get; set; }
     public decimal MatchPercentage { get; set; }
@@ -43,25 +41,19 @@ public class RecipeSearchResult : INotifyPropertyChanged
     public string? OtherConsiderations { get; set; }
     public List<string> Substitutions { get; set; } = new();
 
-    // pantry ingredients this recipe uses
+    // Pantry ingredients used by this recipe.
     public List<string> MatchingIngredients { get; set; } = new List<string>();
 
-    // ingredients the recipe needs that are not in the pantry
+    // Recipe ingredients the user still needs.
     public List<string> MissingIngredients { get; set; } = new List<string>();
 
-    // everything below is made from the data above for the pages to show
-    // they only have get, so the json reader skips them
-
-    
-    //this one this specifically to detect changes in UI
-
-    // event listener waits for properties to change
+    // Notifies XAML bindings when a displayed recipe value changes.
     public event PropertyChangedEventHandler? PropertyChanged;
 
-    // special case bool to check if item is already favorite, actual value of it
+    // Stores favorite state separately so it can be updated by the recipe pages.
     private bool isFavorite = false;
 
-    // tells UI there were changes in parametrs and refreshed it, public value that broadcasts update
+    // Raises notifications for both the favorite flag and its displayed star image.
     public bool IsFavorite
     {
         get => isFavorite;
@@ -80,7 +72,7 @@ public class RecipeSearchResult : INotifyPropertyChanged
         }
     }
 
-    // special case for favorite image change, depends on isFavorite bool value
+    // Selects the filled or outline star asset for the current favorite state.
     public string FavoriteStar
     {
         get
@@ -96,19 +88,19 @@ public class RecipeSearchResult : INotifyPropertyChanged
         }
     }
 
-    // short line under the title, like 45 min, serves 4
+    // Compact preparation-time and serving summary shown on recipe cards.
     public string Summary
     {
         get { return ReadyInMinutes + " min, serves " + Servings; }
     }
 
-    // how well it fits the pantry, shown on the recipe card
+    // Reports how many recipe ingredients are available or still missing.
     public string MatchText
     {
         get { return "Uses " + MatchingIngredients.Count + " of your ingredients, needs " + MissingIngredients.Count + " more"; }
     }
 
-    // the ingredient lists as one line each, Join puts ", " between the names
+    // Joins pantry matches into the single line shown by the card.
     public string HaveText
     {
         get { return string.Join(", ", MatchingIngredients); }
@@ -119,8 +111,7 @@ public class RecipeSearchResult : INotifyPropertyChanged
         get { return string.Join(", ", MissingIngredients); }
     }
 
-    // true when there is a photo or link, IsVisible in the xaml uses these
-    // IsNullOrEmpty also catches when the database sent nothing at all
+    // These flags let XAML hide optional sections when the API has no value.
     public bool HasImage
     {
         get { return !string.IsNullOrEmpty(ImageURL); }
@@ -277,7 +268,7 @@ public class RecipeSearchResult : INotifyPropertyChanged
         get { return string.Join(", ", Substitutions); }
     }
 
-    // turns the html steps into numbered plain text, one string per step
+    // Numbers the readable instruction lines for the recipe detail page.
     public List<string> Steps
     {
         get

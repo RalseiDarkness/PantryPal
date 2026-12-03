@@ -2,9 +2,10 @@ using PantryPal.Services;
 
 namespace PantryPal.Tests;
 
-/// Verifies deployed defaults and explicit local API overrides.
+// Verifies deployed defaults and explicit local API overrides.
 public class ApiBaseAddressSelectorTests
 {
+    // Confirms every platform uses the deployed API unless a Debug override is supplied.
     [Theory]
     [InlineData(true, "WinUI")]
     [InlineData(true, "MacCatalyst")]
@@ -23,6 +24,7 @@ public class ApiBaseAddressSelectorTests
             address.AbsoluteUri);
     }
 
+    // Checks that an accepted local override has a normalized trailing slash.
     [Fact]
     public void Select_UsesDebugOverrideAndNormalizesTrailingSlash()
     {
@@ -34,6 +36,7 @@ public class ApiBaseAddressSelectorTests
         Assert.Equal(new Uri("http://192.168.1.25:5222/"), address);
     }
 
+    // Android emulators need their host-loopback alias instead of the device's localhost.
     [Theory]
     [InlineData("http://localhost:5222", "http://10.0.2.2:5222/")]
     [InlineData("http://127.0.0.1:5222", "http://10.0.2.2:5222/")]
@@ -49,6 +52,7 @@ public class ApiBaseAddressSelectorTests
         Assert.Equal(new Uri(expected), address);
     }
 
+    // Release builds ignore development-only overrides.
     [Fact]
     public void Select_UsesDeployedApiForReleaseAndIgnoresDebugOverride()
     {
@@ -62,6 +66,7 @@ public class ApiBaseAddressSelectorTests
             address.AbsoluteUri);
     }
 
+    // Restricts overrides to valid HTTP(S) base URLs without query strings.
     [Theory]
     [InlineData("not a URL")]
     [InlineData("ftp://pantrypal.example/")]

@@ -3,16 +3,16 @@ using System.Text.Json.Serialization;
 
 namespace PantryPal.Models;
 
-// one ingredient in the pantry, these are what get saved in pantry.json
-/// One pantry entry, including optional shopping details.
+// One pantry entry, including optional shopping details.
 public class PantryItem : INotifyPropertyChanged
 {
     private string? _imageURL;
 
     public string Name { get; set; } = "";
-    public string? Brand { get; set; } // ? means it can be empty (null)
+    public string? Brand { get; set; }
     public double Price { get; set; }
     public DateTime Date { get; set; } = DateTime.Today;
+    // Notifies bound pantry cards when the image URL or its validity changes.
     public string? ImageURL
     {
         get => _imageURL;
@@ -35,10 +35,8 @@ public class PantryItem : INotifyPropertyChanged
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
-    // the two below are only for showing on screen
-    // [JsonIgnore] keeps them out of pantry.json
-
-    // the grey line under the name, like Brand: Kroger
+    // These display-only properties are excluded from the saved pantry JSON.
+    // Formats the optional brand line shown beneath an ingredient name.
     [JsonIgnore]
     public string BrandLabel
     {
@@ -49,17 +47,18 @@ public class PantryItem : INotifyPropertyChanged
         }
     }
 
-    // the letter shown on the orange tile when an ingredient image is unavailable
+    // Supplies the fallback tile initial when no valid ingredient image is available.
     [JsonIgnore]
     public string Initial
     {
         get
         {
             if (string.IsNullOrWhiteSpace(Name)) return "?";
-            return Name.Trim().Substring(0, 1).ToUpper(); // the first letter, made uppercase
+            return Name.Trim().Substring(0, 1).ToUpper();
         }
     }
 
+    // Allows only absolute HTTP(S) URLs to be used as remote image sources.
     [JsonIgnore]
     public bool HasValidImageURL
     {
