@@ -14,8 +14,8 @@ using PantryPal.Api.Services;
 
 namespace PantryPal.Tests;
 
-/// Verifies on-demand analysis caching and web-research fallback using a mocked
-/// Responses API transport.
+// Verifies on-demand analysis caching and web-research fallback using a mocked
+// Responses API transport.
 
 public class RecipeDetailAnalysisServiceTests
 {
@@ -56,6 +56,7 @@ public class RecipeDetailAnalysisServiceTests
         Assert.Equal(4, handler.RequestBodies.Count);
     }
 
+    // Origin research is optional, so a recoverable failure must not block recipe analysis.
     [Fact]
     public async Task AnalyzeRecipeAsync_ContinuesWhenOriginResearchFails()
     {

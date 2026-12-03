@@ -6,15 +6,15 @@ using System;
 
 namespace PantryPal.PageViews;
 
-/// <summary>
-/// Presents every stored instruction in a scrollable sequence and links back to
-/// the source recipe when its URL is valid.
-/// </summary>
+
+// Presents every stored instruction in a scrollable sequence and links back to
+// the source recipe when its URL is valid.
+
 public partial class CookingStepsView : ContentPage
 {
     private readonly RecipeSearchResult _recipe;
 
-    ///Builds the instruction cards from the selected recipe's HTML steps.
+    // Builds the instruction cards from the selected recipe's HTML steps.
     public CookingStepsView(RecipeSearchResult recipe)
     {
         InitializeComponent();
@@ -83,6 +83,7 @@ public partial class CookingStepsView : ContentPage
              uri.Scheme == Uri.UriSchemeHttps);
     }
 
+    // Opens the recipe source after confirming it uses a supported web scheme.
     private async void OnSourceClicked(object? sender, EventArgs e)
     {
         if (Uri.TryCreate(_recipe.SourceUrl, UriKind.Absolute, out var uri) &&
@@ -93,6 +94,7 @@ public partial class CookingStepsView : ContentPage
         }
     }
 
+    // Returns to the recipe detail page.
     private async void OnBackClicked(object? sender, EventArgs e)
     {
         await Navigation.PopAsync();

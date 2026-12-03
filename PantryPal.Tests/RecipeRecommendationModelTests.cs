@@ -3,9 +3,10 @@ using PantryPal.Models;
 
 namespace PantryPal.Tests;
 
-/// Checks that API JSON fields deserialize into the MAUI display model.
+// Checks that API JSON fields deserialize into the MAUI display model.
 public class RecipeRecommendationModelTests
 {
+    // Checks that nested recipe analysis and recommendation metadata deserialize for the UI.
     [Fact]
     public void RecommendationResponse_DeserializesCompleteApiResponse()
     {
@@ -86,6 +87,7 @@ public class RecipeRecommendationModelTests
             recipe.OtherConsiderations);
     }
 
+    // Confirms absent optional analysis stays hidden while required match lists remain available.
     [Fact]
     public void RecipeSearchResult_HidesMissingSupplementalAnalysis()
     {

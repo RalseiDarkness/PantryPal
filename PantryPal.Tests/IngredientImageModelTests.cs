@@ -3,8 +3,10 @@ using PantryPal.Models;
 
 namespace PantryPal.Tests;
 
+// Verifies image URLs deserialize from the API and are limited to supported web schemes.
 public class IngredientImageModelTests
 {
+    // Confirms the API's JSON field names map to the ingredient suggestion model.
     [Fact]
     public void IngredientSuggestion_DeserializesImageUrlFromApi()
     {
@@ -26,6 +28,7 @@ public class IngredientImageModelTests
         Assert.Equal("https://example.test/tomato.png", suggestion.ImageURL);
     }
 
+    // Rejects missing, malformed, and local-file image URLs while allowing HTTP and HTTPS.
     [Theory]
     [InlineData("https://example.test/tomato.png", true)]
     [InlineData("http://example.test/tomato.png", true)]

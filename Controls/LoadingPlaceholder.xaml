@@ -4,10 +4,18 @@
              x:Class="PantryPal.Controls.LoadingPlaceholder"
              xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit">
 
-   <toolkit:MediaElement
-       Source="embed://loading-animation.mp4"
-       ShouldAutoPlay="True"
-       ShouldLoopPlayback="True"
-       ShouldShowPlaybackControls="False"
-       Aspect="AspectFill" />
+   <Grid>
+       <toolkit:MediaElement
+           x:Name="AnimationPlayer"
+           Source="embed://loading-animation.mp4"
+           ShouldAutoPlay="False"
+           ShouldLoopPlayback="True"
+           ShouldShowPlaybackControls="False"
+           Aspect="AspectFill"
+           HorizontalOptions="Fill"
+           MinimumWidthRequest="360"
+           MediaOpened="OnMediaOpened"
+           StateChanged="OnAnimationStateChanged"
+           MediaFailed="OnMediaFailed" />
+   </Grid>
 </ContentView>

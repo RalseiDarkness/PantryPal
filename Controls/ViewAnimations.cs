@@ -1,7 +1,9 @@
 namespace PantryPal.Controls;
 
+// Provides short entrance animations shared by recipe and pantry cards.
 public static class ViewAnimations
 {
+    // Fades a visible view in while moving it upward from a small offset.
     public static async Task FadeSlideInAsync(
         VisualElement view,
         uint duration = 220,
@@ -20,6 +22,7 @@ public static class ViewAnimations
             view.TranslateToAsync(0, 0, duration, Easing.CubicOut));
     }
 
+    // Fades and scales a visible view to its normal size for a subtle entrance.
     public static async Task FadeScaleInAsync(
         VisualElement view,
         uint duration = 240,
@@ -38,6 +41,7 @@ public static class ViewAnimations
             view.ScaleToAsync(1, duration, Easing.CubicOut));
     }
 
+    // Fades a handled view in without changing its position or size.
     public static async Task FadeInAsync(
         VisualElement view,
         uint duration = 180)

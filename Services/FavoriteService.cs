@@ -3,7 +3,7 @@ using PantryPal.Models;
 
 namespace PantryPal.Services;
 
-/// Persists complete favorite recipes in the app's local data directory.
+// Persists complete favorite recipes in the app's local data directory.
 public sealed class FavoriteService
 {
     private static readonly JsonSerializerOptions JsonOptions = new()
@@ -17,6 +17,7 @@ public sealed class FavoriteService
         Path.Combine(FileSystem.AppDataDirectory, "favorites.json");
     private readonly SemaphoreSlim _fileLock = new(1, 1);
 
+    // Reads the saved recipes under a lock and marks them as favorites for UI binding.
     public async Task<List<RecipeSearchResult>> GetFavoritesAsync()
     {
         await _fileLock.WaitAsync();
@@ -36,6 +37,7 @@ public sealed class FavoriteService
         }
     }
 
+    // Adds or replaces a recipe by ID, then writes the updated list to local storage.
     public async Task AddFavoriteAsync(RecipeSearchResult recipe)
     {
         ArgumentNullException.ThrowIfNull(recipe);
@@ -64,6 +66,7 @@ public sealed class FavoriteService
         }
     }
 
+    // Removes the recipe with this ID and persists the remaining favorites.
     public async Task RemoveFavoriteAsync(int recipeId)
     {
         ValidateRecipeId(recipeId);
@@ -81,6 +84,7 @@ public sealed class FavoriteService
         }
     }
 
+    // Returns an empty list for a new install and reports malformed saved JSON as invalid data.
     private async Task<List<RecipeSearchResult>> ReadFavoritesAsync()
     {
         if (!File.Exists(_favoritesPath))
@@ -103,6 +107,7 @@ public sealed class FavoriteService
         }
     }
 
+    // Serializes the full favorite list after ensuring the app-data directory exists.
     private async Task WriteFavoritesAsync(List<RecipeSearchResult> favorites)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(_favoritesPath)!);
@@ -110,6 +115,7 @@ public sealed class FavoriteService
         await File.WriteAllTextAsync(_favoritesPath, json);
     }
 
+    // Rejects IDs that cannot refer to a database recipe.
     private static void ValidateRecipeId(int recipeId)
     {
         if (recipeId <= 0)
