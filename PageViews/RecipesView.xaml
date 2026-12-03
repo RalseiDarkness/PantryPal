@@ -133,7 +133,8 @@
         <controls:LoadingPlaceholder x:Name="SearchLoading"
                                     Grid.Row="1"
                                     IsVisible="False"
-                                    HeightRequest="350"
+                                    WidthRequest="300"
+                                    HeightRequest="300"
                                     HorizontalOptions="Center"
                                     VerticalOptions="Center" />
 

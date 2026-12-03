@@ -43,7 +43,8 @@
                 <!-- SQL-backed details display first; code-behind requests AI analysis on appearance. -->
                 <controls:LoadingPlaceholder x:Name="AnalysisLoading"
                                              IsVisible="False"
-                                             HeightRequest="300"
+                                             WidthRequest="200"
+                                             HeightRequest="200"
                                              HorizontalOptions="Fill" />
                 <Label x:Name="AnalysisStatus" Style="{StaticResource ItemDetail}"
                        IsVisible="False" LineBreakMode="WordWrap" />
