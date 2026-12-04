@@ -23,6 +23,8 @@ public static class ApiBaseAddressSelector
             if (string.Equals(platform, "Android", StringComparison.OrdinalIgnoreCase) &&
                 overrideAddress.IsLoopback)
             {
+                // Android's emulator has its own loopback; 10.0.2.2 routes back to
+                // the development machine where a local API is listening.
                 var emulatorAddress = new UriBuilder(overrideAddress)
                 {
                     Host = "10.0.2.2"

@@ -56,6 +56,8 @@ builder.Services.AddScoped<IRecipeRecommendationDataSource>(
 builder.Services.AddScoped<RecipeRecommendationService>();
 builder.Services.AddScoped<RecipeDetailAnalysisService>();
 builder.Services.AddScoped<AzureAiRecipeAnalysisService>();
+// Route handlers can return consistent client errors while unexpected service
+// failures are translated centrally by ApiExceptionHandler.
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 builder.Services.AddProblemDetails();
 // Add services to the container.
@@ -161,7 +163,8 @@ app.MapPost("/api/ingredients/images", async (
 .Produces<Dictionary<string, string?>>(StatusCodes.Status200OK)
 .Produces(StatusCodes.Status400BadRequest);
 
-// Lightweight SQL-only search remains available independently of AI recommendations.
+// Lightweight SQL-only search remains available independently of AI
+// recommendations; the request must provide names or IDs, not both.
 app.MapPost("/api/recipes/search", async (
     RecipeSearchRequest request,
     RecipeService recipeService,
@@ -210,7 +213,8 @@ app.MapPost("/api/recipes/search", async (
     return Results.Ok(recipes);
 });
 
-// Full AI analysis is deferred until a user opens a matching recipe.
+// Full AI analysis is deferred until a user opens a matching recipe. This route
+// revalidates the pantry context and returns 404 if SQL no longer finds that recipe.
 app.MapPost("/api/recipes/{recipeId:int}/analysis", async (
     int recipeId,
     RecipeDetailAnalysisRequest request,

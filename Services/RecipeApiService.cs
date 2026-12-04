@@ -34,7 +34,8 @@ public class RecipeApiService
         return await Client.GetFromJsonAsync<List<IngredientSuggestion>>(url) ?? [];
     }
 
-    // Gets optional image URLs for local pantry items in one API request.
+    // Sends only pantry names in one batch; the API performs the SQL lookup and
+    // returns a name-to-URL map without exposing database access to the app.
     public async Task<Dictionary<string, string?>> GetIngredientImageUrlsAsync(
         IEnumerable<string> ingredientNames)
     {
@@ -109,9 +110,9 @@ public class RecipeApiService
         if (recipes == null) return new List<RecipeSearchResult>();
         return recipes;
     }
-    // Requests up to 100 SQL matches with lightweight complexity ratings for the
-    // initial recipe list. The API resolves pantry names, then returns ranked
-    // recipes with an optional Easy/Medium/Hard rating for each.
+    // Requests ranked SQL matches with optional lightweight difficulty ratings.
+    // Names are resolved through the API first; full analysis is deferred until
+    // a recipe is opened so the initial list stays useful if AI is unavailable.
     public async Task<RecipeRecommendationResponse> GetRecommendationsAsync(
         List<string> ingredientNames)
     {
@@ -123,6 +124,8 @@ public class RecipeApiService
         }
 
         var url = new Uri(_apiBaseAddress, "api/recipes/recommendations");
+        // The API owns ingredient-to-ID resolution and SQL access; the app never
+        // connects directly to the database.
         var ingredientIds = await ResolveIngredientIdsAsync(ingredientNames);
         var request = new RecommendationRequest
         {
@@ -145,6 +148,8 @@ public class RecipeApiService
         }
         catch (Exception exception)
         {
+            // Log request context, then rethrow so the page can show a real
+            // service error instead of treating a failed request as empty results.
             _logger.LogError(
                 exception,
                 "Recipe recommendations request to {RequestUrl} failed before an HTTP response was received.",
@@ -194,7 +199,9 @@ public class RecipeApiService
         }
     }
 
-    // Resolves each pantry name to an exact API suggestion and collects its validated database IDs.
+    // Resolves each pantry name through the autocomplete endpoint, then requires
+    // an exact canonical-name match; a fuzzy suggestion must not silently change
+    // which ingredients the SQL recommendation query uses.
     private async Task<List<int>> ResolveIngredientIdsAsync(
         IEnumerable<string> ingredientNames)
     {
@@ -293,8 +300,9 @@ public class RecipeApiService
         return ingredientIds.ToList();
     }
 
-    // Requests full analysis only after a recipe is opened, passing the selected
-    // pantry names so the API can personalize and cache the result.
+    // Requests full analysis only after a recipe is opened. The pantry names are
+    // the search-time context used by the API to personalize and cache the result;
+    // the response is the recipe model enriched with analysis fields.
     public async Task<RecipeSearchResult> GetRecipeAnalysisAsync(
         int recipeId,
         List<string> ingredientNames)

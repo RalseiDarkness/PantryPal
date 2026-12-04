@@ -46,6 +46,8 @@ public class SqlConnectionFactory
 
         try
         {
+            // Program supplies InteractiveBrowserCredential in development and
+            // ManagedIdentityCredential in Azure; both request only SQL's token scope.
             var token = await _credential.GetTokenAsync(
                 new TokenRequestContext(
                     new[] { "https://database.windows.net/.default" }),

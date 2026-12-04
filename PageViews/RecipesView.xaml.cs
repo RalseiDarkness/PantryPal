@@ -33,7 +33,8 @@ public partial class RecipesView : ContentPage
         _favoriteService = favoriteService;
     }
 
-    // Refreshes pantry names and favorite flags whenever the recipes tab appears.
+    // Reloads pantry names from local storage and refreshes saved-favorite flags
+    // whenever the tab appears; recipe searches send names through the API.
         protected override async void OnAppearing()
     {
         base.OnAppearing();
@@ -94,9 +95,9 @@ public partial class RecipesView : ContentPage
 
         try
         {
-            // This endpoint adds only compact difficulty ratings; the detail page
-            // requests the more expensive full analysis after a card is opened.
-            // The API resolves these pantry names, ranks SQL matches, and returns the recipe cards.
+            // The API resolves these local pantry names, ranks SQL matches, and
+            // adds only compact difficulty ratings. Full analysis is deferred
+            // until a card is opened to avoid delaying the list for every recipe.
             RecipeRecommendationResponse result =
                 await api_service.GetRecommendationsAsync(_ingredients);
             var recipes = result.Recipes;
@@ -247,7 +248,8 @@ public partial class RecipesView : ContentPage
         }
     }
 
-    // Opens the selected recipe with the pantry snapshot used for its search.
+    // Pushes the selected model onto the navigation stack and passes a copy of
+    // the search pantry context so detail analysis uses the same ingredients.
     private async void OnRecipeTapped(object? sender, TappedEventArgs e)
     {
         // The tapped card's binding context contains the selected recipe.

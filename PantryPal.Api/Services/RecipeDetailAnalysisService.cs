@@ -28,11 +28,9 @@ public sealed class RecipeDetailAnalysisService
     }
 
 
-    // Resolves pantry names, verifies that the recipe matches those ingredients,
-    // and returns the recipe with cached or newly generated AI analysis.
-
-    // The analyzed recipe, or null when it is not among the
-    // matching SQL results.
+    // Resolves the current pantry names, rebuilds SQL matches, and analyzes only
+    // the requested recipe. Returns null when that recipe is not a match, allowing
+    // the route to return not found rather than present an unmatched recipe.
     public async Task<RecipeSearchResult?> AnalyzeRecipeAsync(
         int recipeId,
         IReadOnlyCollection<string> ingredientNames,
@@ -88,8 +86,8 @@ public sealed class RecipeDetailAnalysisService
             return null;
         }
 
-        // The pantry affects match explanations and recommendations, so it is part
-        // of the cache key; different pantry contexts must not share AI summaries.
+        // Sort and deduplicate the resolved pantry above so equivalent selections
+        // produce the same cache key; different pantry contexts must not share summaries.
         var cacheKey = CreateCacheKey(recipe, selectedIngredients);
         if (_cache.TryGetValue(cacheKey, out AiRecipeAnalysisItem? cachedAnalysis) &&
             cachedAnalysis is not null)

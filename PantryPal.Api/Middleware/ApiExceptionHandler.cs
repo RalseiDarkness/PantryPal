@@ -17,8 +17,9 @@ public sealed class ApiExceptionHandler : IExceptionHandler
         _logger = logger;
     }
 
-    // Maps database and validation exceptions to HTTP status codes and writes
-    // a Problem Details payload.
+    // Maps database, timeout, and validation failures to HTTP responses. The
+    // original exception is logged for operators; generic 500 details stay safe
+    // for clients and do not expose credentials or provider internals.
     public async ValueTask<bool> TryHandleAsync(
         HttpContext httpContext,
         Exception exception,

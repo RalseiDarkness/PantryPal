@@ -2,18 +2,23 @@
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="PantryPal.Controls.LoadingPlaceholder"
-             xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit">
+             xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
+             WidthRequest="300"
+             HeightRequest="168.75"
+             HorizontalOptions="Center"
+             VerticalOptions="Center">
 
    <Grid>
+       <!-- Fit the 16:9 video in its shared 300 x 168.75 DIP viewport without cropping. -->
        <toolkit:MediaElement
            x:Name="AnimationPlayer"
            Source="embed://loading-animation.mp4"
            ShouldAutoPlay="False"
            ShouldLoopPlayback="True"
            ShouldShowPlaybackControls="False"
-           Aspect="AspectFill"
+           Aspect="AspectFit"
            HorizontalOptions="Fill"
-           MinimumWidthRequest="360"
+           VerticalOptions="Fill"
            MediaOpened="OnMediaOpened"
            StateChanged="OnAnimationStateChanged"
            MediaFailed="OnMediaFailed" />

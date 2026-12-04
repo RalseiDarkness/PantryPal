@@ -157,8 +157,9 @@ public sealed class AzureAiRecipeAnalysisService
         _logger = logger;
     }
 
-    // Generates full analysis for the supplied recipes. Origin research, when
-    // needed, is requested separately before the structured analysis request.
+    // Generates validated analysis for SQL-loaded recipes using the supplied
+    // pantry context. Origin research runs first only when needed; it is separate
+    // because the Responses API cannot combine web search with JSON output mode.
 
     public async Task<AiRecipeAnalysis> AnalyzeAsync(
         IReadOnlyCollection<string> selectedIngredients,
@@ -235,8 +236,9 @@ public sealed class AzureAiRecipeAnalysisService
         return analysis!;
     }
 
-    // Returns validated Easy/Medium/Hard ratings keyed by recipe ID. A failed
-    // batch contributes no entries, allowing callers to retain successful batches.
+    // Returns valid Easy/Medium/Hard ratings keyed by recipe ID for the
+    // recommendation service. Missing IDs indicate unavailable enrichment, so
+    // the caller can keep SQL matches and mark only unrated cards.
 
     public async Task<IReadOnlyDictionary<int, string>> AnalyzeComplexitiesAsync(
         IReadOnlyCollection<RecipeSearchResult> recipes,
@@ -722,6 +724,8 @@ public sealed class AzureAiRecipeAnalysisService
         var analyzedIds = new HashSet<int>();
         foreach (var item in analysis.Recipes)
         {
+            // Validate both the analysis contract and its evidence links: every
+            // recipe must appear once, and each declared allergen needs an explanation.
             if (item is null ||
                 !recipeIds.Contains(item.RecipeId) ||
                 !analyzedIds.Add(item.RecipeId) ||

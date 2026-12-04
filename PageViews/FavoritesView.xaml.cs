@@ -5,7 +5,8 @@ using PantryPal.Controls;
 
 namespace PantryPal.PageViews;
 
-// Displays saved recipes and opens their existing detail page.
+// Loads saved favorites from local storage and opens the shared detail flow
+// when a user selects one; favorites do not require a separate API catalog.
 public partial class FavoritesView : ContentPage
 {
     private readonly FavoriteService _favoriteService;
@@ -24,7 +25,8 @@ public partial class FavoritesView : ContentPage
         _apiService = apiService;
     }
 
-    // Reloads saved favorites whenever this page becomes visible.
+    // Reloads the device-local favorite snapshots whenever this tab appears.
+    // The recipe API is contacted only if the user opens a favorite's details.
     protected override async void OnAppearing()
     {
         base.OnAppearing();
@@ -98,7 +100,8 @@ public partial class FavoritesView : ContentPage
         await ViewAnimations.FadeSlideInAsync(card);
     }
 
-    // Opens the selected favorite with the current local pantry context for analysis.
+    // Favorites retain recipe data, not a pantry snapshot. Read the current local
+    // pantry so the shared detail page can request analysis for today's ingredients.
     private async void OnRecipeTapped(
         object? sender,
         TappedEventArgs e)

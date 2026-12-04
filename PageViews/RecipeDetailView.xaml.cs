@@ -17,7 +17,8 @@ public partial class RecipeDetailView : ContentPage
     private bool _analysisRequested;
     private bool _recipeContentAnimated;
 
-    // Receives the selected recipe and pantry snapshot used for personalized analysis.
+    // Binds the already-loaded SQL recipe immediately, then retains the API
+    // service and pantry snapshot for the optional detail-analysis request.
     public RecipeDetailView(
         RecipeSearchResult recipe,
         RecipeApiService apiService,
@@ -42,7 +43,9 @@ public partial class RecipeDetailView : ContentPage
         AnalysisExpandButton.IsVisible = _recipe.HasExpandableAnalysis;
     }
 
-    // Requests optional AI analysis once while keeping the stored recipe visible.
+    // Requests full AI analysis once when the detail page opens. The base SQL
+    // recipe remains bound while the API works, so analysis is an enhancement
+    // rather than a requirement for viewing the recipe.
     protected override async void OnAppearing()
     {
         base.OnAppearing();
@@ -145,7 +148,8 @@ public partial class RecipeDetailView : ContentPage
         }
     }
 
-    // Opens the step-by-step cooking page
+    // Reuses this recipe's instructions in the cooking guide; no second recipe
+    // lookup is needed because the detail model already contains them.
     private async void OnCookAlongClicked(object? sender, EventArgs e)
     {
         await Navigation.PushAsync(new CookingStepsView(_recipe));

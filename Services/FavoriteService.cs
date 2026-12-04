@@ -15,6 +15,8 @@ public sealed class FavoriteService
 
     private readonly string _favoritesPath =
         Path.Combine(FileSystem.AppDataDirectory, "favorites.json");
+    // Protect each read-modify-write operation so overlapping favorite taps do
+    // not overwrite one another's updates in the shared local file.
     private readonly SemaphoreSlim _fileLock = new(1, 1);
 
     // Reads the saved recipes under a lock and marks them as favorites for UI binding.

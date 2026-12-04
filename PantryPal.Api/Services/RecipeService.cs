@@ -198,7 +198,8 @@ public class RecipeService : IRecipeRecommendationDataSource
         return suggestions;
     }
 
-    // Returns one optional image URL for each submitted pantry ingredient name.
+    // Returns one optional image URL for each submitted pantry name. Missing
+    // database images remain null so the client can keep its existing fallback.
     public async Task<Dictionary<string, string?>> GetIngredientImageUrlsAsync(
         IReadOnlyCollection<string> ingredientNames,
         CancellationToken cancellationToken = default)
@@ -339,6 +340,8 @@ public class RecipeService : IRecipeRecommendationDataSource
             StringComparer.OrdinalIgnoreCase);
         var matchedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
+        // Keep submitted-name matches separate from IDs: one canonical name may
+        // map to several database rows, while unknown names must remain reportable.
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         while (await reader.ReadAsync(cancellationToken))
         {
@@ -407,8 +410,9 @@ public class RecipeService : IRecipeRecommendationDataSource
         return recipes;
     }
 
-    // Matches the selected ingredients against SQL recipe ingredients, calculates
-    // pantry coverage, and returns matching/missing names in ranking order.
+    // Combines ingredient IDs or names into one selected pantry set, then returns
+    // SQL-ranked recipes with matched and missing ingredient names. maximumResults
+    // is optional; when supplied it caps the result list without changing ranking.
     public async Task<List<RecipeSearchResult>> GetMatchingRecipesAsync(
         IReadOnlyCollection<int> ingredientIds,
         IReadOnlyCollection<string> ingredientNames,

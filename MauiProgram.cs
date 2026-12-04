@@ -37,10 +37,13 @@ public static class MauiProgram
 				isDebug,
 				DeviceInfo.Platform.ToString(),
 				debugApiOverride);
+			// Share the API configuration across pages; transient page registrations
+			// keep view state separate, while one Shell owns the app's tab navigation.
 			builder.Services.AddSingleton(serviceProvider =>
 				new RecipeApiService(
 					apiBaseAddress,
 					serviceProvider.GetRequiredService<ILogger<RecipeApiService>>()));
+			// A shared favorite service also shares the lock protecting its JSON file.
 			builder.Services.AddSingleton<FavoriteService>();
 			builder.Services.AddTransient<PantryView>();
 			builder.Services.AddTransient<RecipesView>();

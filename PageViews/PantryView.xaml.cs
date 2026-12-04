@@ -46,12 +46,14 @@ public partial class PantryView : ContentPage
         await LoadIngredientImagesAsync();
     }
 
-    // Debounces typing and ignores results from searches superseded by newer input.
+    // Debounces API autocomplete and uses a request generation number so a slow,
+    // older response cannot replace suggestions for text the user entered later.
     private async void OnIngredientTextChanged(object? sender, TextChangedEventArgs e)
     {
         ErrorLabel.IsVisible = false;
 
-        // A request number lets this handler detect newer searches after each await.
+        // Each edit invalidates in-flight work; check this token after awaits
+        // because network requests can complete in a different order than they start.
         _searchNumber++;
         int mySearch = _searchNumber;
         IngredientLoading.IsVisible = false;
@@ -141,7 +143,8 @@ public partial class PantryView : ContentPage
         BrandEntry.Focus(); // moves the cursor to the brand box
     }
 
-    // Validates the entered fields, adds the item to the visible list, and saves it locally.
+    // Validates the form, adds the item to the bound list, and persists pantry
+    // details on-device; only ingredient names are sent to the API for lookups.
     private void OnAddClicked(object? sender, EventArgs e)
     {
         string name = ReadBox(IngredientEntry);
@@ -317,7 +320,8 @@ public partial class PantryView : ContentPage
         }
     }
 
-    // Looks up missing image URLs in one API request and saves any successful matches.
+    // Requests images only for entries missing a valid URL, in one API call.
+    // Successful URLs are added to the local pantry file for later launches.
     private async Task LoadIngredientImagesAsync()
     {
         if (_hasLoadedIngredientImages || _isLoadingIngredientImages)

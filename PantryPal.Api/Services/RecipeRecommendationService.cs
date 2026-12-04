@@ -26,11 +26,9 @@ public sealed class RecipeRecommendationService
         _logger = logger;
     }
 
-    // Validates pantry IDs, loads up to the configured result limit from SQL, and
-    // enriches the matches with complexity ratings when AI is available.
-
-    // A complexity failure does not discard SQL matches; affected recipes are
-    // returned with an unavailable rating and an explanatory response field.
+    // Accepts canonical database IDs, loads up to the configured result limit
+    // from SQL, then adds optional complexity ratings keyed by RecipeID. A failed
+    // AI rating leaves the SQL recipe in the response with an unavailable status.
     public async Task<RecipeRecommendationResponse> GetRecommendationsAsync(
         IReadOnlyCollection<int> ingredientIds,
         CancellationToken cancellationToken = default)
@@ -110,8 +108,9 @@ public sealed class RecipeRecommendationService
         return result;
     }
 
-    // Resolves pantry names through SQL, rejects unknown names, then delegates to
-    // the ID-based recommendation flow.
+    // Resolves user-facing pantry names through SQL and rejects unknown names
+    // rather than silently recommending from a partial pantry. The ID overload
+    // then performs the shared query and optional AI-enrichment flow.
     public async Task<RecipeRecommendationResponse> GetRecommendationsAsync(
         IReadOnlyCollection<string> ingredientNames,
         CancellationToken cancellationToken = default)

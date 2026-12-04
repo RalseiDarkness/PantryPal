@@ -1,5 +1,6 @@
 using CommunityToolkit.Maui.Core;
 using CommunityToolkit.Maui.Views;
+using Microsoft.Maui.ApplicationModel;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using System.Diagnostics;
@@ -117,10 +118,15 @@ public partial class LoadingPlaceholder : ContentView
     // Starts the video after AVPlayer has finished opening its media source.
     private void OnMediaOpened(object? sender, EventArgs e)
     {
-        _mediaReady = true;
-        _playRequested = false;
-        LogPlaybackState("MediaOpened");
-        TryStartPlayback();
+        // Windows can raise MediaOpened from a worker thread; MediaElement.Play
+        // accesses a WinUI control and must run on the UI thread.
+        MainThread.BeginInvokeOnMainThread(() =>
+        {
+            _mediaReady = true;
+            _playRequested = false;
+            LogPlaybackState("MediaOpened");
+            TryStartPlayback();
+        });
     }
 
     // Clears a pending Play request when the media reaches a stable playback state.
