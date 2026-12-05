@@ -7,7 +7,7 @@
              Title="Favorites"
              BackgroundColor="{StaticResource PantryBackground}">
 
-    <Grid RowDefinitions="Auto,*,Auto" RowSpacing="12" Padding="24,0,24,20">
+    <Grid RowDefinitions="Auto,Auto,*" RowSpacing="12" Padding="24,0,24,20">
 
         <!-- tabs and page name -->
         <controls:TabHeader PageTitle="Favorites" />
@@ -59,7 +59,7 @@
                             <TapGestureRecognizer Tapped="OnRecipeTapped" />
                         </Border.GestureRecognizers>
 
-                        <Grid RowDefinitions="110, *, *, Auto">
+                        <Grid RowDefinitions="110, Auto, Auto, Auto">
 
                                 <Image Grid.Row="0"
                                     Source="{Binding ImageURL}"
@@ -76,22 +76,19 @@
                                          Clicked="OnFavoriteClicked" />
 
                                 <Label Grid.Row="1"
-                                        Margin="13, 13, 13, 0"
+                                        Margin="13, 13, 13, 13"
                                         Text="{Binding Title}"
                                         Style="{StaticResource ItemTitle}"
                                         FontSize="18"
                                         TextColor="black"
                                         FontAttributes="Bold"/>
 
-                                <Grid ColumnDefinitions="*, Auto"
-                                    Grid.Row="2">
-                                    <Label Grid.Column="0"
+                                <Label Grid.Row="2"
                                         Margin="13,0,0,0"
                                         Text="{Binding ReadyInMinutes, StringFormat='{0} minutes'}"
                                         Style="{StaticResource ItemDetail}"
                                         FontSize="14"
                                         TextColor="black" />
-                                </Grid>
 
                                 <Label Grid.Row="3"
                                     Margin="13, 0, 13, 10"
