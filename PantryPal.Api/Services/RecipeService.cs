@@ -402,7 +402,8 @@ public class RecipeService : IRecipeRecommendationDataSource
                 ReadyInMinutes = reader.IsDBNull(3) ? null : reader.GetInt32(3),
                 Servings = reader.IsDBNull(4) ? null : reader.GetInt32(4),
                 SourceUrl = reader.IsDBNull(5) ? null : reader.GetString(5),
-                Instructions = reader.IsDBNull(6) ? null : reader.GetString(6),
+                Instructions = RecipeInstructionNormalizer.Normalize(
+                    reader.IsDBNull(6) ? null : reader.GetString(6)),
                 DateAdded = reader.GetDateTime(7)
             });
         }
@@ -573,7 +574,8 @@ public class RecipeService : IRecipeRecommendationDataSource
                 ReadyInMinutes = reader.IsDBNull(3) ? null : reader.GetInt32(3),
                 Servings = reader.IsDBNull(4) ? null : reader.GetInt32(4),
                 SourceUrl = reader.IsDBNull(5) ? null : reader.GetString(5),
-                Instructions = reader.IsDBNull(6) ? null : reader.GetString(6),
+                Instructions = RecipeInstructionNormalizer.Normalize(
+                    reader.IsDBNull(6) ? null : reader.GetString(6)),
                 DateAdded = reader.GetDateTime(7),
                 MatchingIngredientCount = reader.GetInt32(8),
                 MissingIngredientCount = reader.GetInt32(9),
