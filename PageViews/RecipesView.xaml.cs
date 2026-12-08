@@ -25,6 +25,9 @@ public partial class RecipesView : ContentPage
     // true while a search is running, so pressing the button twice does nothing
     private bool _isSearching;
 
+    // the pantry names from the last search that worked, so the tab knows when to search again
+    private string _lastSearchedPantry = "";
+
     // recipes whose card already animated, so each card only animates once
     private readonly HashSet<int> _animatedRecipeIds = [];
 
@@ -46,10 +49,13 @@ public partial class RecipesView : ContentPage
         base.OnAppearing();
 
         // only the names are used, brand price and date stay on the device
+        // the plain names go to the api, the start case names are only shown on screen
         _ingredients.Clear();
+        var displayNames = new List<string>();
         foreach (PantryItem item in pantry_service.Load())
         {
             _ingredients.Add(item.Name);
+            displayNames.Add(item.DisplayName);
         }
 
         // empty pantry, turn the button off and say why
@@ -60,14 +66,23 @@ public partial class RecipesView : ContentPage
         }
         else
         {
-            IngredientsLabel.Text = "Searching with " + string.Join(", ", _ingredients);
+            IngredientsLabel.Text = "Searching with " + string.Join(", ", displayNames);
             FindButton.IsEnabled = true;
+        }
+
+        // search on its own when the pantry is different from the last search
+        // coming back from a recipe keeps the same cards, so you don't wait again
+        string pantryNow = string.Join(",", _ingredients);
+        if (_ingredients.Count > 0 && pantryNow != _lastSearchedPantry)
+        {
+            await SearchAsync();
+            return;
         }
 
         if (RecipeList.ItemsSource is IEnumerable<RecipeSearchResult> recipes)
         {
             // if cards are showing, update their stars in case favorites changed on another tab
-            var favorites = await _favoriteService.GetFavoritesAsync(); 
+            var favorites = await _favoriteService.GetFavoritesAsync();
             var favoriteIds = favorites.Select(f => f.RecipeID).ToHashSet();
 
             foreach (var recipe in recipes)
@@ -77,8 +92,14 @@ public partial class RecipesView : ContentPage
         }
     }
 
-    // runs when find recipes is pressed, asks the api and shows the cards
+    // the find recipes button still works, it searches again right away
     private async void OnFindClicked(object? sender, EventArgs e)
+    {
+        await SearchAsync();
+    }
+
+    // asks the api for recipes and shows the cards
+    private async Task SearchAsync()
     {
         // already searching, or nothing to search with
         if (_isSearching)
@@ -108,6 +129,9 @@ public partial class RecipesView : ContentPage
                 await api_service.GetRecommendationsAsync(_ingredients);
             var recipes = result.Recipes;
             _animatedRecipeIds.Clear();
+
+            // remember which pantry these results are for
+            _lastSearchedPantry = string.Join(",", _ingredients);
 
             // giving the list to ItemsSource makes one card per recipe
             RecipeList.ItemsSource = recipes;

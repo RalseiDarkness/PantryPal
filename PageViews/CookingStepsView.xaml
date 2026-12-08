@@ -28,12 +28,12 @@
 
                 <Label x:Name="RecipeTitle"
                        FontSize="26"
-                       FontFamily="OpenSansSemibold"
+                       FontFamily="PoppinsSemibold"
                        TextColor="{StaticResource PantryText}" />
 
                 <Label Text="Cooking instructions"
                        FontSize="21"
-                       FontFamily="OpenSansSemibold"
+                       FontFamily="PoppinsSemibold"
                        TextColor="{StaticResource PantryOrange}" />
 
                 <!-- only shown when the recipe has no steps -->

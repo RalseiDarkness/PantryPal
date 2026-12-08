@@ -39,7 +39,7 @@ public partial class CookingStepsView : ContentPage
             {
                 Text = $"Instruction {index + 1}",
                 FontSize = 16,
-                FontFamily = "OpenSansSemibold"
+                FontFamily = "PoppinsSemibold"
             };
             instructionHeading.SetDynamicResource(
                 Label.TextColorProperty,

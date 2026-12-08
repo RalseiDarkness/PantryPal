@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json.Serialization;
 
 namespace PantryPal.Models;
@@ -6,6 +7,13 @@ namespace PantryPal.Models;
 public sealed class IngredientSuggestion
 {
     public string IngredientName { get; set; } = string.Empty;
+
+    // the name with a capital at the start of each word, only for the suggestion list on screen
+    [JsonIgnore]
+    public string DisplayName
+    {
+        get { return CultureInfo.CurrentCulture.TextInfo.ToTitleCase(IngredientName); }
+    }
 
     // the database id numbers for this name, JsonPropertyName matches the api's spelling
     [JsonPropertyName("ingredientIDs")]

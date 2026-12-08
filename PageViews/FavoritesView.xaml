@@ -68,14 +68,16 @@
                                     Aspect="AspectFill"
                                     IsVisible="{Binding HasImage}"/>
 
-                                <!-- tapping the star removes it from favorites -->
+                                <!-- tapping the star removes it from favorites, it sits on a little white circle -->
                                 <ImageButton Grid.Row="0"
                                          HorizontalOptions="End"
                                          VerticalOptions="Start"
                                          Source="{Binding FavoriteStar}"
-                                         WidthRequest="15"
-                                         HeightRequest="15"
-                                         Margin="10"
+                                         WidthRequest="30"
+                                         HeightRequest="30"
+                                         Padding="0"
+                                         BackgroundColor="Transparent"
+                                         Margin="8"
                                          Clicked="OnFavoriteClicked" />
 
                                 <Label Grid.Row="1"

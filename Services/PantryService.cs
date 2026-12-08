@@ -7,6 +7,10 @@ namespace PantryPal.Services;
 // only the ingredient names ever get sent to the api
 public class PantryService
 {
+    // fires after every save with the new number of items, the tab badge listens to this
+    // static means it's shared, so every page hears it no matter which PantryService saved
+    public static event Action<int>? CountChanged;
+
     // where the file lives, AppDataDirectory is the app's own folder on the device
     private readonly string pantry_path = Path.Combine(FileSystem.AppDataDirectory, "pantry.json");
 
@@ -34,5 +38,8 @@ public class PantryService
     public void Save(IEnumerable<PantryItem> items)
     {
         File.WriteAllText(pantry_path, JsonSerializer.Serialize(items));
+
+        // tell the badge the new count, ?. means only if someone is listening
+        CountChanged?.Invoke(items.Count());
     }
 }

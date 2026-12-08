@@ -75,18 +75,19 @@ public class RecipeSearchResult : INotifyPropertyChanged
         }
     }
 
-    // gold star if it's a favorite, empty star if not
+    // filled rounded star if it's a favorite, outline star if not
+    // the files are .svg in Resources/Images, maui turns them into .png when it builds
     public string FavoriteStar
     {
         get
         {
             if(isFavorite)
             {
-                return "golden_star.png";
+                return "star_filled.png";
             }
             else
             {
-                return "hollow_star.png";
+                return "star_outline.png";
             }
         }
     }

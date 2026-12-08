@@ -25,7 +25,7 @@
                 <VerticalStackLayout VerticalOptions="Center" HorizontalOptions="Center" Spacing="4">
                     <Label Text="No recipes yet" Style="{StaticResource ItemTitle}"
                            HorizontalOptions="Center" />
-                    <Label Text="Tap Find recipes to search with your pantry." Style="{StaticResource ItemDetail}"
+                    <Label Text="Add ingredients to your pantry and recipes show up here." Style="{StaticResource ItemDetail}"
                            HorizontalOptions="Center" />
                 </VerticalStackLayout>
             </CollectionView.EmptyView>
@@ -73,14 +73,16 @@
                                    Aspect="AspectFill"
                                    IsVisible="{Binding HasImage}" />
 
-                            <!-- the favorite star in the top right corner of the photo -->
+                            <!-- the favorite star in the top right corner of the photo, it sits on a little white circle -->
                             <ImageButton Grid.Row="0"
                                          HorizontalOptions="End"
                                          VerticalOptions="Start"
                                          Source="{Binding FavoriteStar}"
-                                         WidthRequest="15"
-                                         HeightRequest="15"
-                                         Margin="10"
+                                         WidthRequest="30"
+                                         HeightRequest="30"
+                                         Padding="0"
+                                         BackgroundColor="Transparent"
+                                         Margin="8"
                                          Clicked="OnFavoriteClicked" />
 
                             <!-- title, summary, how many ingredients match, and difficulty -->

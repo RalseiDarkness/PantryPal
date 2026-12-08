@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Globalization;
 using System.Text.Json.Serialization;
 
 namespace PantryPal.Models;
@@ -40,6 +41,14 @@ public class PantryItem : INotifyPropertyChanged
     public event PropertyChangedEventHandler? PropertyChanged;
 
     // [JsonIgnore] means these are only for the screen and don't get saved in the file
+
+    // the name with a capital at the start of each word, "bread crumbs" shows as "Bread Crumbs"
+    // only for the screen, the saved Name stays the same so the database still matches it
+    [JsonIgnore]
+    public string DisplayName
+    {
+        get { return CultureInfo.CurrentCulture.TextInfo.ToTitleCase(Name); }
+    }
 
     // the line under the name, "No brand" or "Brand: X"
     [JsonIgnore]

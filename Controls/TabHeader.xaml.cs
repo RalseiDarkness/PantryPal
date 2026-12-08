@@ -1,3 +1,5 @@
+﻿using PantryPal.Services;
+
 namespace PantryPal.Controls;
 
 // the header at the top of every page, with the title and the tab buttons
@@ -8,6 +10,46 @@ public partial class TabHeader : ContentView
     public TabHeader()
     {
         InitializeComponent();
+
+        // start listening when the header shows up, stop when it goes away
+        Loaded += OnHeaderLoaded;
+        Unloaded += OnHeaderUnloaded;
+    }
+
+    // reads the pantry once to show the right number, then listens for saves
+    private void OnHeaderLoaded(object? sender, EventArgs e)
+    {
+        ShowPantryCount(new PantryService().Load().Count);
+
+        // -= first so it never listens twice
+        PantryService.CountChanged -= OnPantryCountChanged;
+        PantryService.CountChanged += OnPantryCountChanged;
+    }
+
+    // stop listening, so a closed page doesn't keep getting updates
+    private void OnHeaderUnloaded(object? sender, EventArgs e)
+    {
+        PantryService.CountChanged -= OnPantryCountChanged;
+    }
+
+    // runs every time the pantry is saved
+    private async void OnPantryCountChanged(int count)
+    {
+        bool changed = PantryBadgeLabel.Text != count.ToString();
+        ShowPantryCount(count);
+
+        // the bubble does a tiny pop when the number changes
+        if (changed && PantryBadge.IsVisible)
+        {
+            await ViewAnimations.PopAsync(PantryBadge);
+        }
+    }
+
+    // puts the number in the orange bubble, and hides the bubble when the pantry is empty
+    private void ShowPantryCount(int count)
+    {
+        PantryBadgeLabel.Text = count.ToString();
+        PantryBadge.IsVisible = count > 0;
     }
 
     // each page sets this in xaml, like <controls:TabHeader PageTitle="My Pantry" />

@@ -16,7 +16,7 @@
         <Grid ColumnDefinitions="*,Auto">
             <Button Grid.Column="0" Text="Back to recipes" Clicked="OnBackClicked" HorizontalOptions="Start"
                     BackgroundColor="{StaticResource PantryCard}" TextColor="{StaticResource PantryText}"
-                    FontFamily="OpenSansSemibold" CornerRadius="12" Padding="16,8" />
+                    FontFamily="PoppinsSemibold" CornerRadius="12" Padding="16,8" />
             <controls:BrandLogo Grid.Column="1" HorizontalOptions="End"
                                 VerticalOptions="Center" Margin="0,0,8,0" />
         </Grid>
@@ -109,7 +109,7 @@
                                 Text="Show more"
                                 TextColor="{StaticResource PantryOrange}"
                                 BackgroundColor="Transparent"
-                                FontFamily="OpenSansSemibold"
+                                FontFamily="PoppinsSemibold"
                                 FontSize="14"
                                 Padding="12,0"
                                 HeightRequest="44"

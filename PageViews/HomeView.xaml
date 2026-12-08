@@ -4,43 +4,106 @@
              xmlns:controls="clr-namespace:PantryPal.Controls"
              x:Class="PantryPal.PageViews.HomeView"
              Title="Home"
+             Loaded="OnPageLoaded"
              BackgroundColor="{StaticResource PantryBackground}">
 
-    <Grid RowDefinitions="Auto,*">
+    <!-- styles only used on this page -->
+    <ContentPage.Resources>
+        <!-- the small white rounded step cards -->
+        <Style x:Key="WelcomeStepCard" TargetType="Border">
+            <Setter Property="BackgroundColor" Value="White" />
+            <Setter Property="StrokeThickness" Value="0" />
+            <Setter Property="StrokeShape" Value="RoundRectangle 18" />
+            <Setter Property="Padding" Value="16,14" />
+            <Setter Property="WidthRequest" Value="160" />
+        </Style>
 
-        <!-- Tabs and page name -->
+        <!-- the text inside a step card -->
+        <Style x:Key="WelcomeStepText" TargetType="Label">
+            <Setter Property="TextColor" Value="{StaticResource PantryText}" />
+            <Setter Property="FontFamily" Value="PoppinsSemibold" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="HorizontalOptions" Value="Center" />
+        </Style>
+    </ContentPage.Resources>
+
+    <!-- row 0 tabs, row 1 the welcome content in the middle -->
+    <Grid RowDefinitions="Auto,*" Padding="24,0,24,20">
+
+        <!-- tabs and page name, the logo is hidden here because the big one is below -->
         <controls:TabHeader PageTitle="Welcome" ShowLogo="False" />
 
-        <VerticalStackLayout Grid.Row="1" Spacing="8" HorizontalOptions="Center" VerticalOptions="Center">
+        <!-- everything starts invisible, the code behind fades each part in one after another -->
+        <VerticalStackLayout Grid.Row="1"
+                             Spacing="18"
+                             MaximumWidthRequest="620"
+                             HorizontalOptions="Center"
+                             VerticalOptions="Center">
 
-            <Image Source="pantrypal_logo.png"
+            <!-- the big logo, it pops in and then floats up and down a little -->
+            <Image x:Name="WelcomeLogo"
+                   Source="pantrypal_logo_clean.png"
                    Aspect="AspectFit"
-                   WidthRequest="420"
-                   HeightRequest="300"
-                   MaximumWidthRequest="480"
-                   HorizontalOptions="Center" />
+                   WidthRequest="380"
+                   HorizontalOptions="Center"
+                   Opacity="0"
+                   SemanticProperties.Description="PantryPal logo" />
 
-            <Label FontSize="24"
-            TextColor="{StaticResource PantryMutedText}"
-            HorizontalTextAlignment="Center">
+            <!-- short line under the logo -->
+            <Label x:Name="Tagline"
+                   Text="Cook with what you already have."
+                   FontSize="22"
+                   FontFamily="PoppinsSemibold"
+                   TextColor="{StaticResource PantryText}"
+                   HorizontalOptions="Center"
+                   Opacity="0" />
 
-                <Label.FormattedText>
-                    <FormattedString>
-                        <Span Text="Welcome to " />
-                        <Span Text="PantryPal" FontAttributes="Bold" />
-                        <Span Text="!" />
-                    </FormattedString>
-                </Label.FormattedText>
+            <!-- three little step cards, tapping one opens that tab -->
+            <HorizontalStackLayout x:Name="StepCards"
+                                   Spacing="12"
+                                   HorizontalOptions="Center"
+                                   Opacity="0">
 
-            </Label>
+                <Border Style="{StaticResource WelcomeStepCard}">
+                    <Border.GestureRecognizers>
+                        <TapGestureRecognizer Tapped="OnStepTapped" CommandParameter="pantry" />
+                    </Border.GestureRecognizers>
+                    <VerticalStackLayout Spacing="6">
+                        <Image Source="tab_pantry.png" WidthRequest="28" HeightRequest="28" />
+                        <Label Text="1. Fill your pantry" Style="{StaticResource WelcomeStepText}" />
+                    </VerticalStackLayout>
+                </Border>
 
-            <Label Text="Use the tabs to explore recipes."
-            TextColor="{StaticResource PantryMutedText}"
-            HorizontalOptions="Center" VerticalOptions="Center" FontSize="12"/>
+                <Border Style="{StaticResource WelcomeStepCard}">
+                    <Border.GestureRecognizers>
+                        <TapGestureRecognizer Tapped="OnStepTapped" CommandParameter="recipes" />
+                    </Border.GestureRecognizers>
+                    <VerticalStackLayout Spacing="6">
+                        <Image Source="tab_recipes.png" WidthRequest="28" HeightRequest="28" />
+                        <Label Text="2. Find recipes" Style="{StaticResource WelcomeStepText}" />
+                    </VerticalStackLayout>
+                </Border>
 
+                <Border Style="{StaticResource WelcomeStepCard}">
+                    <Border.GestureRecognizers>
+                        <TapGestureRecognizer Tapped="OnStepTapped" CommandParameter="favorites" />
+                    </Border.GestureRecognizers>
+                    <VerticalStackLayout Spacing="6">
+                        <Image Source="tab_favorites.png" WidthRequest="28" HeightRequest="28" />
+                        <Label Text="3. Save favorites" Style="{StaticResource WelcomeStepText}" />
+                    </VerticalStackLayout>
+                </Border>
+            </HorizontalStackLayout>
 
+            <!-- the main button, its text is picked in the code behind -->
+            <Button x:Name="StartButton"
+                    Style="{StaticResource WideButton}"
+                    Padding="28,0"
+                    HorizontalOptions="Center"
+                    Clicked="OnStartClicked"
+                    Opacity="0" />
         </VerticalStackLayout>
-
     </Grid>
+
 
 </ContentPage>

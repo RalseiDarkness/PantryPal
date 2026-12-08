@@ -114,6 +114,16 @@ public class RecipeTests
         Assert.All(steps, step => Assert.EndsWith(".", step));
     }
 
+    // Pantry names show in start case on screen but the saved name is unchanged.
+    [Fact]
+    public void PantryItem_DisplayNameUsesStartCase()
+    {
+        var item = new PantryItem { Name = "bread crumbs" };
+
+        Assert.Equal("Bread Crumbs", item.DisplayName);
+        Assert.Equal("bread crumbs", item.Name);
+    }
+
     // Missing instructions produce an empty step list instead of a parsing error.
     [Fact]
     public void Steps_IsEmptyWithoutInstructions()
