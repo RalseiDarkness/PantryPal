@@ -7,12 +7,19 @@ using System.Diagnostics;
 
 namespace PantryPal.Controls;
 
-// Starts the shared looping video only while its host is visible and the media is ready.
+// the loading animation, a short looping video shown while we wait for the api
+// it only plays while it's visible and the video file has finished opening
 public partial class LoadingPlaceholder : ContentView
 {
     private const string PulseAnimationName = "LoadingPlaceholderPulse";
+
+    // true once the video file is open and ready
     private bool _mediaReady;
+
+    // true after we asked it to play, so we don't ask twice
     private bool _playRequested;
+
+    // writes debug messages, found the first time it's needed
     private ILogger<LoadingPlaceholder>? _logger;
 
     // public static readonly BindableProperty StatusMessageProperty =
@@ -23,6 +30,7 @@ public partial class LoadingPlaceholder : ContentView
     //         "Loading...",
     //         propertyChanged: OnStatusMessageChanged);
 
+    // hooks up the events that tell us when it shows, hides, or the player changes
     public LoadingPlaceholder()
     {
         InitializeComponent();
@@ -78,7 +86,8 @@ public partial class LoadingPlaceholder : ContentView
     //             repeat: () => IsVisible);
     // }
 
-    // Starts playback only while the shared placeholder is visible.
+    // runs when a property changes, we only care about IsVisible
+    // shown means play, hidden means pause
     private void OnControlPropertyChanged(
         object? sender,
         System.ComponentModel.PropertyChangedEventArgs e)
@@ -102,7 +111,8 @@ public partial class LoadingPlaceholder : ContentView
         }
     }
 
-    // Retries playback when a native handler appears and clears readiness when it is removed.
+    // the handler is the real windows or phone video player behind the maui one
+    // if it goes away reset everything, if it shows up try to play
     private void OnAnimationPlayerHandlerChanged(object? sender, EventArgs e)
     {
         if (AnimationPlayer.Handler is null)
@@ -115,11 +125,11 @@ public partial class LoadingPlaceholder : ContentView
         TryStartPlayback();
     }
 
-    // Starts the video after AVPlayer has finished opening its media source.
+    // runs when the video file finishes opening, now it can play
     private void OnMediaOpened(object? sender, EventArgs e)
     {
-        // Windows can raise MediaOpened from a worker thread; MediaElement.Play
-        // accesses a WinUI control and must run on the UI thread.
+        // on windows this can run on a background thread
+        // anything that touches the screen has to run on the main thread, so switch to it
         MainThread.BeginInvokeOnMainThread(() =>
         {
             _mediaReady = true;
@@ -129,7 +139,7 @@ public partial class LoadingPlaceholder : ContentView
         });
     }
 
-    // Clears a pending Play request when the media reaches a stable playback state.
+    // runs when the player changes state, once it's playing paused stopped or failed the play request is done
     private void OnAnimationStateChanged(object? sender, EventArgs e)
     {
         if (AnimationPlayer.CurrentState is
@@ -144,7 +154,7 @@ public partial class LoadingPlaceholder : ContentView
         LogPlaybackState("StateChanged");
     }
 
-    // Writes the native playback failure details to the app's debug output.
+    // the video couldn't play, print why
     private void OnMediaFailed(object? sender, MediaFailedEventArgs e)
     {
         _mediaReady = false;
@@ -152,7 +162,7 @@ public partial class LoadingPlaceholder : ContentView
         LogPlaybackState("MediaFailed", e.ErrorMessage);
     }
 
-    // Starts playback only after the control is visible and the media has opened.
+    // plays the video, but only if it's visible, ready, and not already playing
     private void TryStartPlayback()
     {
         if (!IsVisible ||
@@ -172,9 +182,11 @@ public partial class LoadingPlaceholder : ContentView
         AnimationPlayer.Play();
     }
 
-    // Captures control, player, and native view bounds to diagnose rendering issues.
+    // debug only, prints the sizes of the player and everything around it
+    // useful when the video is the wrong size or doesn't show up
     private void LogLayoutDiagnostics(string eventName)
     {
+        // walk up from this control to the page and write down each size
         var layoutChain = new List<string>();
         Element? current = this;
         while (current is VisualElement visual)
@@ -184,6 +196,7 @@ public partial class LoadingPlaceholder : ContentView
             current = visual.Parent;
         }
 
+        // on mac also print the real mac view's size, other platforms just print its type
         var platformView = AnimationPlayer.Handler?.PlatformView;
         var nativeLayout = platformView switch
         {
@@ -210,7 +223,7 @@ public partial class LoadingPlaceholder : ContentView
         WriteDiagnosticMessage(message);
     }
 
-    // Writes playback state and any native error message to the configured logger.
+    // debug only, prints what the video player is doing right now
     private void LogPlaybackState(string eventName, string? error = null)
     {
         var source = AnimationPlayer.Source?.ToString() ?? "(none)";
@@ -228,9 +241,11 @@ public partial class LoadingPlaceholder : ContentView
         WriteDiagnosticMessage(message);
     }
 
-    // Uses the app logger when available, with Debug output as an early-startup fallback.
+    // prints a message with the app's logger
+    // if the logger isn't ready yet, like right at startup, use Debug.WriteLine instead
     private void WriteDiagnosticMessage(string message)
     {
+        // ??= only looks up the logger if we don't have one yet
         _logger ??= AnimationPlayer.Handler?.MauiContext?.Services
             .GetService<ILogger<LoadingPlaceholder>>() ??
             Application.Current?.Handler?.MauiContext?.Services

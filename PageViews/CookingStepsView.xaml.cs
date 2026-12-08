@@ -7,14 +7,14 @@ using System;
 namespace PantryPal.PageViews;
 
 
-// Presents every stored instruction in a scrollable sequence and links back to
-// the source recipe when its URL is valid.
+// the cook along page, shows each step of the recipe on its own card
 
 public partial class CookingStepsView : ContentPage
 {
+    // the recipe being cooked
     private readonly RecipeSearchResult _recipe;
 
-    // Builds the instruction cards from the selected recipe's HTML steps.
+    // runs when the page is made, builds one card per step in c# code
     public CookingStepsView(RecipeSearchResult recipe)
     {
         InitializeComponent();
@@ -23,25 +23,29 @@ public partial class CookingStepsView : ContentPage
 
         RecipeTitle.Text = recipe.Title;
 
-        // The shared model parser handles source HTML and entities before each
-        // returned line is rendered as its own numbered card.
+        // turn the html instructions into plain steps
         var steps = recipe.GetInstructionSteps();
 
+        // no steps, show the no instructions message instead
         NoInstructionsLabel.IsVisible = steps.Count == 0;
         StepsLayout.IsVisible = steps.Count > 0;
 
+        // make a card for each step, same as writing a Border with two Labels in xaml
         for (var index = 0; index < steps.Count; index++)
         {
+            // the orange "Instruction 1" heading
+            // SetDynamicResource uses a color from Colors.xaml
             var instructionHeading = new Label
             {
                 Text = $"Instruction {index + 1}",
                 FontSize = 16,
-                FontFamily = "OpenSansSemibold"
+                FontFamily = "PoppinsSemibold"
             };
             instructionHeading.SetDynamicResource(
                 Label.TextColorProperty,
                 "PantryOrange");
 
+            // the step text, WordWrap lets long steps go onto more lines
             var instructionText = new Label
             {
                 Text = steps[index],
@@ -52,6 +56,7 @@ public partial class CookingStepsView : ContentPage
                 Label.TextColorProperty,
                 "PantryText");
 
+            // stack the heading on top of the text, inside a rounded card
             var instructionContent = new VerticalStackLayout
             {
                 Spacing = 8,
@@ -73,17 +78,18 @@ public partial class CookingStepsView : ContentPage
                 Border.BackgroundColorProperty,
                 "PantryCard");
 
+            // put the card on the page
             StepsLayout.Children.Add(instructionCard);
         }
 
-        // Only expose external navigation for absolute web URLs.
+        // only show the source button if the link is a real http or https web address
         SourceButton.IsVisible =
             Uri.TryCreate(recipe.SourceUrl, UriKind.Absolute, out var uri) &&
             (uri.Scheme == Uri.UriSchemeHttp ||
              uri.Scheme == Uri.UriSchemeHttps);
     }
 
-    // Opens the recipe source after confirming it uses a supported web scheme.
+    // opens the original recipe website in the browser, checks the link first
     private async void OnSourceClicked(object? sender, EventArgs e)
     {
         if (Uri.TryCreate(_recipe.SourceUrl, UriKind.Absolute, out var uri) &&
@@ -94,7 +100,7 @@ public partial class CookingStepsView : ContentPage
         }
     }
 
-    // Returns to the recipe detail page.
+    // PopAsync takes this page off the top and goes back to the recipe page
     private async void OnBackClicked(object? sender, EventArgs e)
     {
         await Navigation.PopAsync();

@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="utf-8" ?>
+<!-- the small logo in the corner of the page header -->
+<!-- the clean version has no white outline and no empty space, so it sits neatly in line with the title -->
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="PantryPal.Controls.BrandLogo"
-             WidthRequest="150"
-             HeightRequest="100">
-    <Image Source="pantrypal_logo.png"
+             WidthRequest="110"
+             HeightRequest="46">
+    <Image Source="pantrypal_logo_clean.png"
            Aspect="AspectFit"
            SemanticProperties.Description="PantryPal logo" />
 </ContentView>

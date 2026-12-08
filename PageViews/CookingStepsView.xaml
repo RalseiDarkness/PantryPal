@@ -4,11 +4,13 @@
              x:Class="PantryPal.PageViews.CookingStepsView"
              BackgroundColor="{StaticResource PantryBackground}">
 
+    <!-- row 0 back button, row 1 the steps, which scroll -->
     <Grid Padding="24,20"
           RowDefinitions="Auto,*"
           RowSpacing="16"
           MaximumWidthRequest="680">
 
+        <!-- goes back to the recipe page -->
         <Button Grid.Row="0"
                 Text="Back to recipe"
                 Clicked="OnBackClicked"
@@ -18,7 +20,7 @@
                 CornerRadius="12"
                 Padding="16,8" />
 
-        <!-- All instruction cards are created from the stored recipe steps, so the complete recipe can scroll as one page. -->
+        <!-- the whole recipe scrolls as one page -->
         <ScrollView Grid.Row="1"
                     VerticalScrollBarVisibility="Always">
 
@@ -26,23 +28,26 @@
 
                 <Label x:Name="RecipeTitle"
                        FontSize="26"
-                       FontFamily="OpenSansSemibold"
+                       FontFamily="PoppinsSemibold"
                        TextColor="{StaticResource PantryText}" />
 
                 <Label Text="Cooking instructions"
                        FontSize="21"
-                       FontFamily="OpenSansSemibold"
+                       FontFamily="PoppinsSemibold"
                        TextColor="{StaticResource PantryOrange}" />
 
+                <!-- only shown when the recipe has no steps -->
                 <Label x:Name="NoInstructionsLabel"
                        IsVisible="False"
                        Text="Sorry, no Instructions but visit the website to learn more"
                        FontSize="17"
                        TextColor="{StaticResource PantryText}" />
 
+                <!-- empty here, the code behind adds one card per step -->
                 <VerticalStackLayout x:Name="StepsLayout"
                                      Spacing="14" />
 
+                <!-- opens the recipe website, hidden if there's no good link -->
                 <Button x:Name="SourceButton"
                         Text="Visit original recipe website"
                         Clicked="OnSourceClicked"

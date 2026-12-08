@@ -6,23 +6,32 @@ using System.Text.Json;
 
 namespace PantryPal.PageViews;
 
-// Shows SQL-ranked recipe matches and their lightweight AI complexity ratings,
-// then opens a selected recipe with its current pantry context.
+// the find recipes page, searches with your saved pantry and shows recipe cards
+// tapping a card opens the recipe detail page
 public partial class RecipesView : ContentPage
 {
-    // Reads the same local pantry file that the My Pantry page updates.
+    // reads the same pantry file the my pantry page saves
     private readonly PantryService pantry_service = new();
 
-    // Retrieves recipe matches and full analysis from the API.
+    // talks to the api for recipes
     private readonly RecipeApiService api_service;
+
+    // saves and loads favorite recipes
     private readonly FavoriteService _favoriteService;
 
-    // Snapshot of pantry names used for this search and the recipe detail request.
+    // the pantry names used for the search
     private List<string> _ingredients = new List<string>();
+
+    // true while a search is running, so pressing the button twice does nothing
     private bool _isSearching;
+
+    // the pantry names from the last search that worked, so the tab knows when to search again
+    private string _lastSearchedPantry = "";
+
+    // recipes whose card already animated, so each card only animates once
     private readonly HashSet<int> _animatedRecipeIds = [];
 
-    // Connects the recipe, favorite, and pantry services to the page.
+    // runs once when the page is made, MauiProgram hands in the services
     public RecipesView(
         RecipeApiService apiService,
         FavoriteService favoriteService)
@@ -33,19 +42,23 @@ public partial class RecipesView : ContentPage
         _favoriteService = favoriteService;
     }
 
-    // Reloads pantry names from local storage and refreshes saved-favorite flags
-    // whenever the tab appears; recipe searches send names through the API.
+    // runs every time the tab opens
+    // reloads the pantry names, since they may have changed on the pantry tab
         protected override async void OnAppearing()
     {
         base.OnAppearing();
 
-        // Only ingredient names leave local storage; other pantry details remain on the device.
+        // only the names are used, brand price and date stay on the device
+        // the plain names go to the api, the start case names are only shown on screen
         _ingredients.Clear();
+        var displayNames = new List<string>();
         foreach (PantryItem item in pantry_service.Load())
         {
             _ingredients.Add(item.Name);
+            displayNames.Add(item.DisplayName);
         }
 
+        // empty pantry, turn the button off and say why
         if (_ingredients.Count == 0)
         {
             IngredientsLabel.Text = "Your pantry is empty, add ingredients on the pantry tab first.";
@@ -53,14 +66,23 @@ public partial class RecipesView : ContentPage
         }
         else
         {
-            IngredientsLabel.Text = "Searching with " + string.Join(", ", _ingredients);
+            IngredientsLabel.Text = "Searching with " + string.Join(", ", displayNames);
             FindButton.IsEnabled = true;
+        }
+
+        // search on its own when the pantry is different from the last search
+        // coming back from a recipe keeps the same cards, so you don't wait again
+        string pantryNow = string.Join(",", _ingredients);
+        if (_ingredients.Count > 0 && pantryNow != _lastSearchedPantry)
+        {
+            await SearchAsync();
+            return;
         }
 
         if (RecipeList.ItemsSource is IEnumerable<RecipeSearchResult> recipes)
         {
-            // Refresh the favorite flags so the visible recipe cards match saved data.
-            var favorites = await _favoriteService.GetFavoritesAsync(); 
+            // if cards are showing, update their stars in case favorites changed on another tab
+            var favorites = await _favoriteService.GetFavoritesAsync();
             var favoriteIds = favorites.Select(f => f.RecipeID).ToHashSet();
 
             foreach (var recipe in recipes)
@@ -70,9 +92,16 @@ public partial class RecipesView : ContentPage
         }
     }
 
-    // Loads matching recipes and their favorite state without blocking the UI.
+    // the find recipes button still works, it searches again right away
     private async void OnFindClicked(object? sender, EventArgs e)
     {
+        await SearchAsync();
+    }
+
+    // asks the api for recipes and shows the cards
+    private async Task SearchAsync()
+    {
+        // already searching, or nothing to search with
         if (_isSearching)
         {
             return;
@@ -85,8 +114,8 @@ public partial class RecipesView : ContentPage
             return;
         }
 
+        // turn the button off and show the loading cards while we wait
         _isSearching = true;
-        // Prevent duplicate requests while this asynchronous search is in progress.
         FindButton.IsEnabled = false;
         FindButton.Text = "Searching...";
         StatusLabel.Text = "";
@@ -95,16 +124,20 @@ public partial class RecipesView : ContentPage
 
         try
         {
-            // The API resolves these local pantry names, ranks SQL matches, and
-            // adds only compact difficulty ratings. Full analysis is deferred
-            // until a card is opened to avoid delaying the list for every recipe.
+            // ask the api for the best matches, each with a quick ai difficulty rating
             RecipeRecommendationResponse result =
                 await api_service.GetRecommendationsAsync(_ingredients);
-            var recipes = result.Recipes;
+            // recipes you can make right now go first, then the ones missing the fewest things
+            var recipes = RecipeSearchResult.SortByEasiestToMake(result.Recipes);
             _animatedRecipeIds.Clear();
-            // Updating the CollectionView source displays the API response as recipe cards.
+
+            // remember which pantry these results are for
+            _lastSearchedPantry = string.Join(",", _ingredients);
+
+            // giving the list to ItemsSource makes one card per recipe
             RecipeList.ItemsSource = recipes;
 
+            // pick the message under the button
             if (recipes.Count == 0)
             {
                 StatusLabel.Text =
@@ -112,12 +145,24 @@ public partial class RecipesView : ContentPage
             }
             else
             {
-                string searchStatus = result.ComplexityAvailable
-                    ? $"Found {recipes.Count} matching recipes. Complexity ratings are AI-generated."
-                    : string.IsNullOrWhiteSpace(result.ComplexityError)
-                        ? "AI complexity is unavailable. Showing database matches."
-                        : result.ComplexityError;
+                // how many you can make, then a note about the ai difficulty ratings
+                string aiNote;
+                if (result.ComplexityAvailable)
+                {
+                    aiNote = "Complexity ratings are AI-generated.";
+                }
+                else if (string.IsNullOrWhiteSpace(result.ComplexityError))
+                {
+                    aiNote = "AI complexity is unavailable.";
+                }
+                else
+                {
+                    aiNote = result.ComplexityError;
+                }
 
+                string searchStatus = MakeableSummary(recipes) + " " + aiNote;
+
+                // fill in the stars for recipes that are already favorites
                 try
                 {
                     HashSet<int> favoriteIds = (await _favoriteService.GetFavoritesAsync())
@@ -137,6 +182,9 @@ public partial class RecipesView : ContentPage
                 }
             }
         }
+        // each catch below is a different kind of problem with its own message
+        // the full error is printed to the terminal so we can debug it
+        // the api answered with an error code
         catch (HttpRequestException exception) when (exception.StatusCode is not null)
         {
             RecipeList.ItemsSource = null;
@@ -146,6 +194,7 @@ public partial class RecipesView : ContentPage
                 $"Recipe service returned HTTP {(int)exception.StatusCode.Value}. " +
                 "See Terminal output for details.";
         }
+        // couldn't reach the api at all
         catch (HttpRequestException exception)
         {
             RecipeList.ItemsSource = null;
@@ -154,6 +203,7 @@ public partial class RecipesView : ContentPage
             StatusLabel.Text =
                 "Couldn't connect to the recipe service. See Terminal output for details.";
         }
+        // the api sent back json we couldn't read
         catch (JsonException exception)
         {
             RecipeList.ItemsSource = null;
@@ -163,6 +213,7 @@ public partial class RecipesView : ContentPage
                 "The recipe service returned data the app couldn't read. " +
                 "See Terminal output for details.";
         }
+        // a pantry name had no exact match in the database
         catch (InvalidDataException exception)
         {
             RecipeList.ItemsSource = null;
@@ -172,6 +223,7 @@ public partial class RecipesView : ContentPage
                 "One or more pantry ingredients couldn't be matched. " +
                 "See Terminal output for details.";
         }
+        // anything else
         catch (Exception exception)
         {
             RecipeList.ItemsSource = null;
@@ -185,14 +237,42 @@ public partial class RecipesView : ContentPage
             SearchLoading.IsVisible = false;
             RecipeList.IsVisible = true;
 
-            // Restore the controls regardless of whether the request succeeded.
+            // finally always runs, worked or not, so put the button back
             FindButton.Text = "Find recipes";
             FindButton.IsEnabled = _ingredients.Count > 0;
             _isSearching = false;
         }
     }
 
-    // Animates a result card when it receives a recipe binding.
+    // the short line under the button, like "2 recipes you can make now, 4 need 3 things or less."
+    private static string MakeableSummary(List<RecipeSearchResult> recipes)
+    {
+        // count the recipes with nothing missing, and the ones missing 1 to 3 things
+        int readyCount = 0;
+        int closeCount = 0;
+        foreach (RecipeSearchResult recipe in recipes)
+        {
+            int missing = recipe.MissingIngredients.Count;
+            if (missing == 0)
+            {
+                readyCount++;
+            }
+            else if (missing <= 3)
+            {
+                closeCount++;
+            }
+        }
+
+        if (readyCount == 0 && closeCount == 0)
+        {
+            return "Nothing is close yet, add a few more pantry items to unlock more recipes.";
+        }
+
+        return readyCount + " you can make now, " + closeCount + " need 3 things or less.";
+    }
+
+    // these two run when a card gets its recipe or shows up on screen
+    // both try the animation because either one can happen last
     private async void OnRecipeCardBindingContextChanged(
         object? sender,
         EventArgs e)
@@ -200,15 +280,15 @@ public partial class RecipesView : ContentPage
         await AnimateRecipeCardIfNeededAsync(sender as VisualElement);
     }
 
-    // Animates a result card when it enters the visual tree.
     private async void OnRecipeCardLoaded(object? sender, EventArgs e)
     {
         await AnimateRecipeCardIfNeededAsync(sender as VisualElement);
     }
 
-    // Plays the entrance animation once for each recipe result.
+    // slides in a card the first time its recipe shows up
     private async Task AnimateRecipeCardIfNeededAsync(VisualElement? card)
     {
+        // Add gives false if the id was already there, meaning it already animated
         if (card?.BindingContext is not RecipeSearchResult recipe ||
             card.Handler is null ||
             !_animatedRecipeIds.Add(recipe.RecipeID))
@@ -219,17 +299,22 @@ public partial class RecipesView : ContentPage
         await ViewAnimations.FadeSlideInAsync(card);
     }
 
-    // Toggles the selected recipe's favorite state and persists the change.
+    // runs when a star is tapped, flips the favorite on or off and saves it
     private async void OnFavoriteClicked(object? sender, EventArgs e)
     {
+        // the star's BindingContext is the recipe on that card
         if (sender is not ImageButton button ||
             button.BindingContext is not RecipeSearchResult recipe)
         {
             return;
         }
 
+        // flip the star right away so it feels quick, then save
         bool wasFavorite = recipe.IsFavorite;
         recipe.IsFavorite = !wasFavorite;
+
+        // the star pops, the _ = means don't wait for it, so saving starts right away
+        _ = ViewAnimations.PopAsync(button);
         try
         {
             if (wasFavorite)
@@ -241,6 +326,7 @@ public partial class RecipesView : ContentPage
                 await _favoriteService.AddFavoriteAsync(recipe);
             }
         }
+        // saving failed, so put the star back how it was
         catch (Exception)
         {
             recipe.IsFavorite = wasFavorite;
@@ -248,18 +334,38 @@ public partial class RecipesView : ContentPage
         }
     }
 
-    // Pushes the selected model onto the navigation stack and passes a copy of
-    // the search pantry context so detail analysis uses the same ingredients.
+    // runs when a card is tapped, opens the detail page for that recipe
     private async void OnRecipeTapped(object? sender, TappedEventArgs e)
     {
-        // The tapped card's binding context contains the selected recipe.
+        // sender is the card, its BindingContext is the recipe on it
         var card = (Border)sender!;
         var recipe = (RecipeSearchResult)card.BindingContext;
 
-        // Pass a pantry snapshot so detail analysis uses the same ingredients as this search.
+        // the card squishes a little before the page opens
+        await ViewAnimations.PressAsync(card);
+
+        // PushAsync opens the page on top, ToList makes a copy of the pantry names for it
         await Navigation.PushAsync(new RecipeDetailView(
             recipe,
             api_service,
             _ingredients.ToList()));
+    }
+
+    // the mouse moved onto a card, it grows a tiny bit
+    private async void OnCardPointerEntered(object? sender, PointerEventArgs e)
+    {
+        if (sender is Border card)
+        {
+            await ViewAnimations.HoverInAsync(card);
+        }
+    }
+
+    // the mouse left the card, it shrinks back to normal
+    private async void OnCardPointerExited(object? sender, PointerEventArgs e)
+    {
+        if (sender is Border card)
+        {
+            await ViewAnimations.HoverOutAsync(card);
+        }
     }
 }

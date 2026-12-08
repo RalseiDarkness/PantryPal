@@ -58,6 +58,72 @@ public class RecipeTests
         Assert.Equal(["Simmer for 20 minutes."], recipe.GetInstructionSteps());
     }
 
+    // An "Instructions" heading at the start is dropped, even when glued to step one.
+    [Theory]
+    [InlineData("Instructions\n\nHeat oven to 350.\n\nServe.")]
+    [InlineData("InstructionsHeat oven to 350.Serve.")]
+    public void GetInstructionSteps_DropsLeadingInstructionsHeading(string instructions)
+    {
+        var recipe = new RecipeSearchResult { Instructions = instructions };
+
+        Assert.Equal(["Heat oven to 350.", "Serve."], recipe.GetInstructionSteps());
+    }
+
+    // Source numbering is removed because the cooking page adds its own numbers.
+    [Fact]
+    public void GetInstructionSteps_RemovesSourceNumbering()
+    {
+        var recipe = new RecipeSearchResult
+        {
+            Instructions = "Step 1: Boil water.Step 2: Add pasta.\n3. Drain and add 1.5 cups sauce."
+        };
+
+        Assert.Equal(
+            ["Boil water.", "Add pasta.", "Drain and add 1.5 cups sauce."],
+            recipe.GetInstructionSteps());
+    }
+
+    // Section headings are joined to the following step instead of becoming their own step.
+    [Fact]
+    public void GetInstructionSteps_JoinsSectionHeadingsToNextStep()
+    {
+        var recipe = new RecipeSearchResult
+        {
+            Instructions = "<ol><li>For the cake:</li><li>Mix the flour.</li><li>FROSTING</li><li>Beat the butter.</li></ol>"
+        };
+
+        Assert.Equal(
+            ["For the cake: Mix the flour.", "FROSTING: Beat the butter."],
+            recipe.GetInstructionSteps());
+    }
+
+    // Very long paragraphs are cut into smaller groups of whole sentences.
+    [Fact]
+    public void GetInstructionSteps_SplitsVeryLongParagraphs()
+    {
+        var sentence = "Stir the sauce slowly over low heat until it thickens a little more.";
+        var recipe = new RecipeSearchResult
+        {
+            Instructions = string.Join(" ", Enumerable.Repeat(sentence, 10))
+        };
+
+        var steps = recipe.GetInstructionSteps();
+
+        Assert.True(steps.Count > 1);
+        Assert.All(steps, step => Assert.True(step.Length <= 300));
+        Assert.All(steps, step => Assert.EndsWith(".", step));
+    }
+
+    // Pantry names show in start case on screen but the saved name is unchanged.
+    [Fact]
+    public void PantryItem_DisplayNameUsesStartCase()
+    {
+        var item = new PantryItem { Name = "bread crumbs" };
+
+        Assert.Equal("Bread Crumbs", item.DisplayName);
+        Assert.Equal("bread crumbs", item.Name);
+    }
+
     // Missing instructions produce an empty step list instead of a parsing error.
     [Fact]
     public void Steps_IsEmptyWithoutInstructions()
@@ -77,16 +143,69 @@ public class RecipeTests
         Assert.Empty(recipe.GetInstructionSteps());
     }
 
-    // Confirms the recipe card reports pantry matches and missing ingredients accurately.
+    // a few missing items are listed by name, lots of them just give the number
     [Fact]
-    public void MatchText_CountsIngredients()
+    public void MatchText_SaysWhatYouNeed()
     {
-        var recipe = new RecipeSearchResult
+        var few = new RecipeSearchResult { MissingIngredients = ["flour", "sugar"] };
+        var many = new RecipeSearchResult { MissingIngredients = ["a", "b", "c", "d", "e"] };
+        var none = new RecipeSearchResult { MatchingIngredients = ["eggs"] };
+
+        Assert.Equal("Just need flour, sugar", few.MatchText);
+        Assert.Equal("Need 5 more ingredients", many.MatchText);
+        Assert.Equal("Ready to cook!", none.MatchText);
+        Assert.True(none.IsReadyToCook);
+    }
+
+    // salt pepper oil and water are basics, bell pepper and chicken broth are not
+    [Theory]
+    [InlineData("salt", true)]
+    [InlineData("sea salt and pepper", true)]
+    [InlineData("extra virgin olive oil", true)]
+    [InlineData("water", true)]
+    [InlineData("bell pepper", false)]
+    [InlineData("chicken broth", false)]
+    [InlineData("reserved pasta water", false)]
+    public void IsKitchenBasic_OnlyMatchesBasics(string name, bool expected)
+    {
+        Assert.Equal(expected, IngredientNames.IsKitchenBasic(name));
+    }
+
+    // plurals and words like cloves don't make a different ingredient
+    [Theory]
+    [InlineData("chicken breast", "chicken breasts", true)]
+    [InlineData("garlic", "garlic cloves", true)]
+    [InlineData("tomato", "tomatoes", true)]
+    [InlineData("parsley", "parsley leaves", true)]
+    [InlineData("egg", "eggplant", false)]
+    [InlineData("garlic", "garlic powder", false)]
+    [InlineData("egg", "egg white", false)]
+    public void IsSameIngredient_IgnoresPluralsAndExtraWords(string first, string second, bool expected)
+    {
+        Assert.Equal(expected, IngredientNames.IsSameIngredient(first, second));
+    }
+
+    // a recipe missing only salt and oil goes first and counts as ready
+    [Fact]
+    public void SortByEasiestToMake_PutsReadyRecipesFirst()
+    {
+        var manyMissing = new RecipeSearchResult
         {
-            MatchingIngredients = ["eggs", "milk"],
-            MissingIngredients = ["flour"]
+            Title = "big",
+            MatchingIngredients = ["eggs", "milk", "flour"],
+            MissingIngredients = ["a", "b", "c", "d", "e", "f"]
+        };
+        var onlyBasicsMissing = new RecipeSearchResult
+        {
+            Title = "easy",
+            MatchingIngredients = ["eggs"],
+            MissingIngredients = ["salt", "olive oil"]
         };
 
-        Assert.Equal("Uses 2 of your ingredients, needs 1 more", recipe.MatchText);
+        var sorted = RecipeSearchResult.SortByEasiestToMake([manyMissing, onlyBasicsMissing]);
+
+        Assert.Equal("easy", sorted[0].Title);
+        Assert.True(sorted[0].IsReadyToCook);
+        Assert.Equal(["salt", "olive oil"], sorted[0].BasicIngredients);
     }
 }

@@ -4,27 +4,53 @@
              xmlns:controls="clr-namespace:PantryPal.Controls"
              x:Class="PantryPal.Controls.TabHeader">
 
+    <!-- row 0 the tab buttons, row 1 the page title -->
     <Grid RowDefinitions="Auto,Auto" RowSpacing="6" Padding="0,12,0,8">
 
+        <!-- the rounded bar holding the three tab buttons -->
         <Border Grid.Row="0" BackgroundColor="{StaticResource PantryField}" StrokeThickness="0"
                 StrokeShape="RoundRectangle 16" Padding="8" HorizontalOptions="Center">
             <HorizontalStackLayout Spacing="8">
 
-                <!-- CommandParameter holds the Route of the Tab in AppShell.xaml -->
+                <!-- CommandParameter holds the route name of the tab in AppShell.xaml -->
                 <Button x:Name="FavoritesButton" Text="Favorites" ImageSource="tab_favorites.png"
                         CommandParameter="favorites" Clicked="OnTabClicked" />
                 <Button x:Name="RecipesButton" Text="Find Recipes" ImageSource="tab_recipes.png"
                         CommandParameter="recipes" Clicked="OnTabClicked" />
-                <Button x:Name="PantryButton" Text="My Pantry" ImageSource="tab_pantry.png"
-                        CommandParameter="pantry" Clicked="OnTabClicked" />
+                <!-- the pantry button with a little orange bubble on its corner that shows how many items you have -->
+                <Grid>
+                    <Button x:Name="PantryButton" Text="My Pantry" ImageSource="tab_pantry.png"
+                            CommandParameter="pantry" Clicked="OnTabClicked" />
+
+                    <!-- InputTransparent lets clicks go through the bubble to the button -->
+                    <Border x:Name="PantryBadge"
+                            IsVisible="False"
+                            InputTransparent="True"
+                            BackgroundColor="{StaticResource PantryOrange}"
+                            StrokeThickness="0"
+                            StrokeShape="RoundRectangle 10"
+                            MinimumWidthRequest="20"
+                            HeightRequest="20"
+                            Padding="6,0"
+                            HorizontalOptions="End"
+                            VerticalOptions="Start"
+                            Margin="0,-3,-7,0">
+                        <Label x:Name="PantryBadgeLabel"
+                               TextColor="White"
+                               FontFamily="PoppinsSemibold"
+                               FontSize="11"
+                               HorizontalOptions="Center"
+                               VerticalOptions="Center" />
+                    </Border>
+                </Grid>
             </HorizontalStackLayout>
         </Border>
 
         <Grid Grid.Row="1" ColumnDefinitions="*,Auto,*" MinimumHeightRequest="44">
-            <!-- Keep the title centered while the logo sits clear of it at the right. -->
+            <!-- 3 columns so the title stays in the middle and the logo sits on the right -->
             <Label x:Name="TitleLabel" Grid.Column="1"
                    TextColor="{StaticResource PantryOrange}"
-                   FontFamily="OpenSansSemibold" FontSize="18"
+                   FontFamily="PoppinsSemibold" FontSize="18"
                    HorizontalOptions="Center" VerticalOptions="Center" />
             <controls:BrandLogo x:Name="BrandLogo" Grid.Column="2"
                                 HorizontalOptions="End" VerticalOptions="Center"

@@ -20,8 +20,8 @@ public static class MauiProgram
 			.UseMauiCommunityToolkitMediaElement(isAndroidForegroundServiceEnabled: false)
 			.ConfigureFonts(fonts =>
 			{
-				fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular");
-				fonts.AddFont("OpenSans-Semibold.ttf", "OpenSansSemibold");
+				fonts.AddFont("Poppins-Regular.ttf", "PoppinsRegular");
+				fonts.AddFont("Poppins-SemiBold.ttf", "PoppinsSemibold");
 			});
 
 #if DEBUG

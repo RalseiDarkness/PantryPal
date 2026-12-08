@@ -3,9 +3,10 @@ using PantryPal.Models;
 
 namespace PantryPal.Services;
 
-// Persists complete favorite recipes in the app's local data directory.
+// saves favorite recipes in a file on this device, favorites.json
 public sealed class FavoriteService
 {
+    // json settings, ignore capitals when reading, skip the get only properties, and make the file easy to read
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNameCaseInsensitive = true,
@@ -13,15 +14,18 @@ public sealed class FavoriteService
         WriteIndented = true
     };
 
+    // where the file lives, AppDataDirectory is the app's own folder on the device
     private readonly string _favoritesPath =
         Path.Combine(FileSystem.AppDataDirectory, "favorites.json");
-    // Protect each read-modify-write operation so overlapping favorite taps do
-    // not overwrite one another's updates in the shared local file.
+
+    // a lock so only one read or save happens at a time
+    // without it two fast star taps could save over each other
     private readonly SemaphoreSlim _fileLock = new(1, 1);
 
-    // Reads the saved recipes under a lock and marks them as favorites for UI binding.
+    // loads all favorites and marks each one as a favorite so the star shows gold
     public async Task<List<RecipeSearchResult>> GetFavoritesAsync()
     {
+        // wait for the lock, and always let go of it in finally
         await _fileLock.WaitAsync();
         try
         {
@@ -39,15 +43,17 @@ public sealed class FavoriteService
         }
     }
 
-    // Adds or replaces a recipe by ID, then writes the updated list to local storage.
+    // adds a recipe to favorites, if it's already there it gets replaced
     public async Task AddFavoriteAsync(RecipeSearchResult recipe)
     {
+        // stop early if there's no recipe or its id is bad
         ArgumentNullException.ThrowIfNull(recipe);
         ValidateRecipeId(recipe.RecipeID);
 
         await _fileLock.WaitAsync();
         try
         {
+            // FindIndex gives the spot of the matching recipe, or -1 if it isn't there
             List<RecipeSearchResult> favorites = await ReadFavoritesAsync();
             int existingIndex = favorites.FindIndex(
                 favorite => favorite.RecipeID == recipe.RecipeID);
@@ -68,7 +74,7 @@ public sealed class FavoriteService
         }
     }
 
-    // Removes the recipe with this ID and persists the remaining favorites.
+    // takes a recipe out of favorites by its id and saves
     public async Task RemoveFavoriteAsync(int recipeId)
     {
         ValidateRecipeId(recipeId);
@@ -86,7 +92,7 @@ public sealed class FavoriteService
         }
     }
 
-    // Returns an empty list for a new install and reports malformed saved JSON as invalid data.
+    // reads the file, no file yet means no favorites
     private async Task<List<RecipeSearchResult>> ReadFavoritesAsync()
     {
         if (!File.Exists(_favoritesPath))
@@ -94,6 +100,7 @@ public sealed class FavoriteService
             return [];
         }
 
+        // turn the json into a list, if the file is broken throw a clearer error
         string json = await File.ReadAllTextAsync(_favoritesPath);
         try
         {
@@ -109,7 +116,7 @@ public sealed class FavoriteService
         }
     }
 
-    // Serializes the full favorite list after ensuring the app-data directory exists.
+    // writes the whole list to the file, makes the folder first if it's missing
     private async Task WriteFavoritesAsync(List<RecipeSearchResult> favorites)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(_favoritesPath)!);
@@ -117,7 +124,7 @@ public sealed class FavoriteService
         await File.WriteAllTextAsync(_favoritesPath, json);
     }
 
-    // Rejects IDs that cannot refer to a database recipe.
+    // a real recipe id is always above 0, so throw an error for anything else
     private static void ValidateRecipeId(int recipeId)
     {
         if (recipeId <= 0)

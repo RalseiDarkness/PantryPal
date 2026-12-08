@@ -7,29 +7,37 @@ using System.Text.Json;
 
 namespace PantryPal.PageViews;
 
-// Lets users maintain a device-local pantry and retrieve SQL-backed ingredient
-// suggestions while they type.
+// the my pantry page, add and remove ingredients
+// it shows suggestions from the database while you type
 public partial class PantryView : ContentPage
 {
-    // Stores pantry details locally so brand, price, and dates stay on the device.
+    // saves and loads the pantry file on this device, brand price and date never leave the device
     private readonly PantryService pantry_service = new();
 
-    // Retrieves SQL-backed autocomplete suggestions and image URLs through the API.
+    // talks to the api for suggestions and pictures
     private readonly RecipeApiService _api;
 
-    // Keeps pantry card bindings synchronized with local edits.
+    // the list shown on screen, ObservableCollection updates the screen by itself when items change
     private readonly ObservableCollection<PantryItem> _items;
 
-    // Identifies the newest autocomplete request so stale results cannot replace it.
+    // goes up by one on every key press, so an old slow search can tell it's out of date
     private int _searchNumber = 0;
+
+    // the last suggestions from the api, and the picture of the one the user tapped
     private List<IngredientSuggestion> _currentSuggestions = [];
     private string? _selectedImageURL;
+
+    // so pictures only load once, and not twice at the same time
     private bool _hasLoadedIngredientImages;
     private bool _isLoadingIngredientImages;
+
+    // items just added, so only those cards animate in
     private readonly HashSet<PantryItem> _newlyAddedPantryItems = [];
+
+    // pictures that are still downloading
     private readonly HashSet<Image> _imagesStartedLoading = [];
 
-    // Loads saved pantry items and connects the API used for autocomplete.
+    // runs once when the page is made, loads the saved pantry and shows it
     public PantryView(RecipeApiService api)
     {
         _api = api;
@@ -39,28 +47,27 @@ public partial class PantryView : ContentPage
         DateEntry.Date = DateTime.Today;
     }
 
-    // Loads missing ingredient images once when the pantry page becomes visible.
+    // runs every time the tab opens, fills in any missing ingredient pictures
     protected override async void OnAppearing()
     {
         base.OnAppearing();
         await LoadIngredientImagesAsync();
     }
 
-    // Debounces API autocomplete and uses a request generation number so a slow,
-    // older response cannot replace suggestions for text the user entered later.
+    // runs on every key press in the ingredient box, shows suggestions from the database
     private async void OnIngredientTextChanged(object? sender, TextChangedEventArgs e)
     {
         ErrorLabel.IsVisible = false;
 
-        // Each edit invalidates in-flight work; check this token after awaits
-        // because network requests can complete in a different order than they start.
+        // count this search and remember its number
+        // after each await we check it, if the user typed again this search is old so we stop
         _searchNumber++;
         int mySearch = _searchNumber;
         IngredientLoading.IsVisible = false;
         _currentSuggestions.Clear();
         _selectedImageURL = null;
 
-        // Avoid sending broad, low-value queries for very short text.
+        // one letter matches too much, so wait for at least 2
         string text = ReadBox(IngredientEntry);
         if (text.Length < 2)
         {
@@ -68,11 +75,12 @@ public partial class PantryView : ContentPage
             return;
         }
 
-        // Wait briefly so a quick sequence of keystrokes results in one API request.
+        // wait a moment so fast typing only sends one search
         await Task.Delay(300);
 
         if (mySearch != _searchNumber) return;
 
+        // hide the old list and show the loading dots
         SuggestionPanel.IsVisible = false;
         IngredientLoading.IsVisible = true;
 
@@ -84,7 +92,7 @@ public partial class PantryView : ContentPage
 
             _currentSuggestions = names;
 
-            // Hide exact input and existing pantry items, then cap the displayed choices at five.
+            // keep up to 5, skip the exact word typed and things already in the pantry
             var suggestions = new List<IngredientSuggestion>();
             foreach (IngredientSuggestion suggestion in names)
             {
@@ -104,12 +112,13 @@ public partial class PantryView : ContentPage
         {
             if (mySearch != _searchNumber) return;
 
-            // Keep the entry usable and show feedback when autocomplete is unavailable.
+            // no internet or the api is down, the user can still type a name by hand
             ShowSuggestions([]);
             ShowError("Couldn't load suggestions, check your internet.");
         }
         finally
         {
+            // finally always runs, hide the loading dots if this is still the newest search
             if (mySearch == _searchNumber)
             {
                 IngredientLoading.IsVisible = false;
@@ -117,7 +126,7 @@ public partial class PantryView : ContentPage
         }
     }
 
-    // Updates the suggestion list and hides its panel when there are no matches.
+    // puts the suggestions on screen, hides the box when there are none
     private void ShowSuggestions(List<IngredientSuggestion> suggestions)
     {
         IngredientLoading.IsVisible = false;
@@ -125,15 +134,16 @@ public partial class PantryView : ContentPage
         SuggestionPanel.IsVisible = suggestions.Count > 0;
     }
 
-    // Applies a selected suggestion and moves focus to the next pantry field.
+    // runs when a suggestion is tapped, puts it in the box and moves to the brand box
     private void OnSuggestionTapped(object? sender, TappedEventArgs e)
     {
+        // sender is the label that was tapped, its BindingContext is the suggestion behind it
         if (sender is not Label { BindingContext: IngredientSuggestion suggestion })
         {
             return;
         }
 
-        // Setting Text starts another autocomplete request; advance the token to ignore it.
+        // changing the text starts a new search, so bump the number to cancel it
         IngredientEntry.Text = suggestion.IngredientName;
 
         _searchNumber++;
@@ -143,8 +153,7 @@ public partial class PantryView : ContentPage
         BrandEntry.Focus(); // moves the cursor to the brand box
     }
 
-    // Validates the form, adds the item to the bound list, and persists pantry
-    // details on-device; only ingredient names are sent to the API for lookups.
+    // runs when + is pressed, checks the boxes, adds the item and saves
     private void OnAddClicked(object? sender, EventArgs e)
     {
         string name = ReadBox(IngredientEntry);
@@ -167,7 +176,7 @@ public partial class PantryView : ContentPage
             return;
         }
 
-        // Prefer the selected suggestion's image, then use a matching current suggestion if available.
+        // use the picture from the tapped suggestion, or from a suggestion with the same name
         string? imageURL = _selectedImageURL ??
             _currentSuggestions.FirstOrDefault(suggestion =>
                 string.Equals(
@@ -183,12 +192,13 @@ public partial class PantryView : ContentPage
             Date = DateEntry.Date ?? DateTime.Today,
             ImageURL = imageURL
         };
+        // mark it new so its card animates, then add it to the list
         _newlyAddedPantryItems.Add(newItem);
         _items.Add(newItem);
 
         if (!TrySave()) return;
 
-        // Reset the form after the item has been saved successfully.
+        // clear the boxes for the next item
         IngredientEntry.Text = "";
         BrandEntry.Text = "";
         PriceEntry.Text = "";
@@ -196,7 +206,8 @@ public partial class PantryView : ContentPage
         IngredientEntry.Focus();
     }
 
-    // Removes the pantry item associated with the tapped card button and saves the change.
+    // runs when a card's remove button is pressed
+    // the button's BindingContext is the item on that card
     private void OnRemoveClicked(object? sender, EventArgs e)
     {
         var button = (Button)sender!;
@@ -205,7 +216,7 @@ public partial class PantryView : ContentPage
         TrySave();
     }
 
-    // Checks names without regard to capitalization to prevent duplicate pantry entries.
+    // true if the name is already in the pantry, ToLower so capitals don't matter
     private bool IsInPantry(string name)
     {
         foreach (PantryItem item in _items)
@@ -215,22 +226,23 @@ public partial class PantryView : ContentPage
         return false;
     }
 
-    // Treats an empty optional price as zero and rejects invalid or negative values.
+    // reads the price box, gives back false if it isn't a number or is below 0
+    // out means the price gets handed back through the price variable
     private bool TryReadPrice(out double price)
     {
         price = 0;
         string text = ReadBox(PriceEntry).Replace("$", "");
 
-        // Price is optional, so an empty field represents zero.
+        // price is optional, blank means 0
         if (text == "") return true;
 
-        // TryParse reports invalid input without throwing while the user is editing.
+        // TryParse gives false instead of crashing when the text isn't a number
         if (!double.TryParse(text, out price)) return false;
 
         return price >= 0;
     }
 
-    // Saves the current collection and gives the user feedback if local storage fails.
+    // saves the pantry, shows an error and gives back false if it didn't work
     private bool TrySave()
     {
         try
@@ -246,21 +258,23 @@ public partial class PantryView : ContentPage
         }
     }
 
-    // Normalizes an empty or whitespace-padded entry before validation and saving.
+    // gets the text from a box without spaces at the ends
+    // a box nobody has typed in has null instead of text, calling Trim on null crashes, so give back "" instead
     private string ReadBox(Entry box)
     {
         if (box.Text == null) return "";
         return box.Text.Trim();
     }
 
-    // Displays validation or storage feedback beside the pantry form.
+    // shows a red message under the form
     private void ShowError(string message)
     {
         ErrorLabel.Text = message;
         ErrorLabel.IsVisible = true;
     }
 
-    // Starts the entrance animation when a newly added item receives its binding.
+    // these two run when a card gets its item or shows up on screen
+    // both try the animation because either one can happen last
     private async void OnPantryCardBindingContextChanged(
         object? sender,
         EventArgs e)
@@ -268,15 +282,15 @@ public partial class PantryView : ContentPage
         await AnimatePantryCardIfNeededAsync(sender as VisualElement);
     }
 
-    // Starts the entrance animation when a pantry card enters the visual tree.
     private async void OnPantryCardLoaded(object? sender, EventArgs e)
     {
         await AnimatePantryCardIfNeededAsync(sender as VisualElement);
     }
 
-    // Animates each newly added card once, not every existing card on refresh.
+    // fades in a card only if its item was just added, and only once
     private async Task AnimatePantryCardIfNeededAsync(VisualElement? card)
     {
+        // stop if the card has no item, isn't on screen yet, or isn't new
         if (card?.BindingContext is not PantryItem item ||
             card.Handler is null ||
             !_newlyAddedPantryItems.Remove(item))
@@ -287,7 +301,8 @@ public partial class PantryView : ContentPage
         await ViewAnimations.FadeScaleInAsync(card, initialScale: 0.985);
     }
 
-    // Keeps the fallback tile visible until an ingredient image has loaded successfully.
+    // keeps a picture invisible until it finishes downloading, then fades it in
+    // until then the letter tile behind it shows
     private async void OnPantryImagePropertyChanged(
         object? sender,
         System.ComponentModel.PropertyChangedEventArgs e)
@@ -297,6 +312,7 @@ public partial class PantryView : ContentPage
             return;
         }
 
+        // a new picture link, hide it and start over
         if (e.PropertyName == nameof(Image.Source))
         {
             _imagesStartedLoading.Remove(image);
@@ -309,6 +325,7 @@ public partial class PantryView : ContentPage
             return;
         }
 
+        // started downloading, stay hidden, finished downloading, fade in
         if (image.IsLoading)
         {
             _imagesStartedLoading.Add(image);
@@ -320,15 +337,17 @@ public partial class PantryView : ContentPage
         }
     }
 
-    // Requests images only for entries missing a valid URL, in one API call.
-    // Successful URLs are added to the local pantry file for later launches.
+    // gets pictures for pantry items that don't have one, all in one api call
+    // the links get saved in the pantry file so next time they're already there
     private async Task LoadIngredientImagesAsync()
     {
+        // already done, or already running
         if (_hasLoadedIngredientImages || _isLoadingIngredientImages)
         {
             return;
         }
 
+        // only the items with no picture link
         List<PantryItem> itemsMissingImages = _items
             .Where(item => !item.HasValidImageURL)
             .ToList();
@@ -344,6 +363,7 @@ public partial class PantryView : ContentPage
             Dictionary<string, string?> imageUrls =
                 await _api.GetIngredientImageUrlsAsync(
                     itemsMissingImages.Select(item => item.Name));
+            // give each item its picture if the api found one
             bool updated = false;
             foreach (PantryItem item in itemsMissingImages)
             {
@@ -362,6 +382,7 @@ public partial class PantryView : ContentPage
 
             _hasLoadedIngredientImages = true;
         }
+        // pictures are extra, so on an internet or data error just print it and keep the letter tiles
         catch (Exception exception) when (
             exception is HttpRequestException or
                 JsonException or

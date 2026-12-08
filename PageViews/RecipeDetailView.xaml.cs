@@ -6,19 +6,24 @@ using PantryPal.Services;
 
 namespace PantryPal.PageViews;
 
-// Displays SQL recipe details immediately, then loads pantry-specific AI analysis
-// when the page first appears.
+// the page for one recipe, shows the recipe right away
+// then asks the ai for more details and adds them when they arrive
 public partial class RecipeDetailView : ContentPage
 {
-    // Holds the recipe displayed here and updated by the analysis response.
+    // the recipe on this page, it gets replaced when the ai answer comes back
     private RecipeSearchResult _recipe;
+
+    // talks to the api for the ai analysis
     private readonly RecipeApiService _apiService;
+
+    // the pantry names, sent to the ai so it knows what you have
     private readonly List<string> _pantryIngredients;
+
+    // so the ai is only asked once, and the page only animates once
     private bool _analysisRequested;
     private bool _recipeContentAnimated;
 
-    // Binds the already-loaded SQL recipe immediately, then retains the API
-    // service and pantry snapshot for the optional detail-analysis request.
+    // runs when the page is made, the recipes page hands in the recipe it tapped
     public RecipeDetailView(
         RecipeSearchResult recipe,
         RecipeApiService apiService,
@@ -30,6 +35,7 @@ public partial class RecipeDetailView : ContentPage
         _pantryIngredients = pantryIngredients;
         BindingContext = recipe; // every {Binding} on this page reads from this recipe
 
+        // hide the you have and you need sections when their list is empty
         if(_recipe.MatchingIngredients.Count == 0)
         {
             IngredientsMatching.IsVisible = false;
@@ -40,17 +46,17 @@ public partial class RecipeDetailView : ContentPage
             IngredientsMissing.IsVisible = false;
         }
 
+        // only show the show more button if there's something to show
         AnalysisExpandButton.IsVisible = _recipe.HasExpandableAnalysis;
     }
 
-    // Requests full AI analysis once when the detail page opens. The base SQL
-    // recipe remains bound while the API works, so analysis is an enhancement
-    // rather than a requirement for viewing the recipe.
+    // runs when the page shows, asks the ai for the full analysis
+    // the recipe is already on screen, so if the ai fails you can still read it
     protected override async void OnAppearing()
     {
         base.OnAppearing();
-        // Avoid regenerating analysis if this page reappears after opening the
-        // cooking guide; the API also caches successful analyses by pantry context.
+
+        // this also runs when coming back from the cooking steps page, so only ask once
         if (_analysisRequested)
         {
             return;
@@ -59,19 +65,23 @@ public partial class RecipeDetailView : ContentPage
         _analysisRequested = true;
         if (_pantryIngredients.Count == 0)
         {
-            // Saved recipe data remains viewable when analysis has no pantry context.
+            // empty pantry, nothing for the ai to compare with, so skip it
             return;
         }
 
+        // show the loading box while the ai works
         AnalysisLoading.IsVisible = true;
         AnalysisStatus.IsVisible = false;
 
         try
         {
+            // get the recipe back with the ai parts filled in, then point the page at it
             _recipe = await _apiService.GetRecipeAnalysisAsync(
                 _recipe.RecipeID,
                 _pantryIngredients);
             BindingContext = _recipe;
+
+            // start with the extra details closed
             AnalysisDetails.IsVisible = false;
             AnalysisExpandButton.Text = "Show more";
             AnalysisExpandButton.IsVisible = _recipe.HasExpandableAnalysis;
@@ -81,7 +91,7 @@ public partial class RecipeDetailView : ContentPage
                 await ViewAnimations.FadeSlideInAsync(AnalysisContent);
             }
         }
-        // Keep the SQL recipe visible if the optional on-demand AI request fails.
+        // the ai failed, keep the recipe on screen and show a short message
         catch (Exception exception) when (
             exception is HttpRequestException or
                 JsonException or
@@ -98,7 +108,7 @@ public partial class RecipeDetailView : ContentPage
         }
     }
 
-    // Reveals the recipe content and image after the page has entered the visual tree.
+    // runs once the page is on screen, fades in the recipe and its picture
     private async void OnRecipeContentLoaded(object? sender, EventArgs e)
     {
         if (_recipeContentAnimated)
@@ -110,13 +120,14 @@ public partial class RecipeDetailView : ContentPage
         await ViewAnimations.FadeSlideInAsync(RecipeContent, verticalOffset: 5);
         await ViewAnimations.FadeScaleInAsync(RecipeImageContainer);
 
+        // with an empty pantry the ai isn't asked, so fade in any analysis the recipe already had
         if (_pantryIngredients.Count == 0 && HasAnalysisPreviewOrDetails())
         {
             await ViewAnimations.FadeSlideInAsync(AnalysisContent);
         }
     }
 
-    // Determines whether any preview or expandable analysis content is available.
+    // true if the recipe has any ai text to show
     private bool HasAnalysisPreviewOrDetails()
     {
         return _recipe.HasWhyItMatches ||
@@ -124,7 +135,7 @@ public partial class RecipeDetailView : ContentPage
             _recipe.HasExpandableAnalysis;
     }
 
-    // Expands or collapses the analysis already loaded on this page without another request.
+    // runs when show more or show less is pressed, opens or closes the extra details
     private void OnToggleAnalysisClicked(object? sender, EventArgs e)
     {
         AnalysisDetails.IsVisible = !AnalysisDetails.IsVisible;
@@ -139,7 +150,7 @@ public partial class RecipeDetailView : ContentPage
         await Navigation.PopAsync();
     }
 
-    // Opens the recipe source only when its URL is available.
+    // opens the original recipe website in the browser, if there is one
     private async void OnOpenSourceClicked(object? sender, EventArgs e)
     {
         if (!string.IsNullOrWhiteSpace(_recipe.SourceUrl))
@@ -148,8 +159,7 @@ public partial class RecipeDetailView : ContentPage
         }
     }
 
-    // Reuses this recipe's instructions in the cooking guide; no second recipe
-    // lookup is needed because the detail model already contains them.
+    // opens the cooking steps page, the recipe already has its steps so no api call is needed
     private async void OnCookAlongClicked(object? sender, EventArgs e)
     {
         await Navigation.PushAsync(new CookingStepsView(_recipe));
