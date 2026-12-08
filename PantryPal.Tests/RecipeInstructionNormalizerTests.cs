@@ -2,8 +2,10 @@ using PantryPal.Api.Services;
 
 namespace PantryPal.Tests;
 
+// Covers heading cleanup and HTML-to-readable-text behavior used by recipe responses.
 public class RecipeInstructionNormalizerTests
 {
+    // Removes a standalone heading and trims surrounding whitespace.
     [Fact]
     public void Normalize_RemovesStandaloneHeadingAndExtraWhitespace()
     {
@@ -13,6 +15,7 @@ public class RecipeInstructionNormalizerTests
                 "  Instructions \r\n\r\n Mix all 3 packages of cornbread mix.  "));
     }
 
+    // Removes a heading that is directly joined to the first cooking step.
     [Fact]
     public void Normalize_RemovesHeadingImmediatelyBeforeRecipeText()
     {
@@ -22,6 +25,7 @@ public class RecipeInstructionNormalizerTests
                 "InstructionsHeat oven to 350. Whisk eggs together."));
     }
 
+    // Accepts a colon and tab between the heading and recipe text.
     [Fact]
     public void Normalize_RemovesHeadingWithColon()
     {
@@ -31,6 +35,7 @@ public class RecipeInstructionNormalizerTests
                 "Instructions:\tPress the Saute button on the Instant Pot."));
     }
 
+    // Trims plain instructions without requiring or removing a heading.
     [Fact]
     public void Normalize_LeavesInstructionsWithoutHeadingUnchanged()
     {
@@ -40,6 +45,7 @@ public class RecipeInstructionNormalizerTests
                 "  Mix the ingredients, then bake.  "));
     }
 
+    // Leaves occurrences of "instructions" in the recipe body unchanged.
     [Fact]
     public void Normalize_LeavesNaturalUseOfInstructionsInsideRecipe()
     {
@@ -49,6 +55,7 @@ public class RecipeInstructionNormalizerTests
         Assert.Equal(recipe, RecipeInstructionNormalizer.Normalize(recipe));
     }
 
+    // Preserves ordered-list item boundaries and decodes HTML entities.
     [Fact]
     public void Normalize_PreservesOrderedListStepsAndDecodesEntities()
     {
@@ -58,6 +65,7 @@ public class RecipeInstructionNormalizerTests
                 "<ol><li>Boil the milk.</li><li>Add salt &amp; pepper.</li></ol>"));
     }
 
+    // Keeps separate numbered lines that appear inside a paragraph.
     [Fact]
     public void Normalize_PreservesNumberedStepsInsideParagraphs()
     {
@@ -67,6 +75,7 @@ public class RecipeInstructionNormalizerTests
                 "<p>1. Whisk the eggs.<br>2. Cook until set.</p>"));
     }
 
+    // Preserves paragraph separation and each ordered or unordered list item.
     [Fact]
     public void Normalize_PreservesParagraphAndListBoundaries()
     {
@@ -78,6 +87,7 @@ public class RecipeInstructionNormalizerTests
                 "<ul><li>Serve warm.</li><li>Garnish with parsley.</li></ul>"));
     }
 
+    // Does not expose a link label or standalone recipe URL as a cooking step.
     [Theory]
     [InlineData("<a href=\"https://example.com/recipe\">View the full recipe</a>")]
     [InlineData("https://example.com/recipe")]
@@ -87,6 +97,7 @@ public class RecipeInstructionNormalizerTests
         Assert.Null(RecipeInstructionNormalizer.Normalize(instructions));
     }
 
+    // Returns null for null input and an empty string for whitespace-only input.
     [Theory]
     [InlineData(null, null)]
     [InlineData("", "")]
