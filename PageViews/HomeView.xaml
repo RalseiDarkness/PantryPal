@@ -67,6 +67,7 @@
                 <Border Style="{StaticResource WelcomeStepCard}">
                     <Border.GestureRecognizers>
                         <TapGestureRecognizer Tapped="OnStepTapped" CommandParameter="pantry" />
+                        <PointerGestureRecognizer PointerEntered="OnCardPointerEntered" PointerExited="OnCardPointerExited" />
                     </Border.GestureRecognizers>
                     <VerticalStackLayout Spacing="6">
                         <Image Source="tab_pantry.png" WidthRequest="28" HeightRequest="28" />
@@ -77,6 +78,7 @@
                 <Border Style="{StaticResource WelcomeStepCard}">
                     <Border.GestureRecognizers>
                         <TapGestureRecognizer Tapped="OnStepTapped" CommandParameter="recipes" />
+                        <PointerGestureRecognizer PointerEntered="OnCardPointerEntered" PointerExited="OnCardPointerExited" />
                     </Border.GestureRecognizers>
                     <VerticalStackLayout Spacing="6">
                         <Image Source="tab_recipes.png" WidthRequest="28" HeightRequest="28" />
@@ -87,10 +89,11 @@
                 <Border Style="{StaticResource WelcomeStepCard}">
                     <Border.GestureRecognizers>
                         <TapGestureRecognizer Tapped="OnStepTapped" CommandParameter="favorites" />
+                        <PointerGestureRecognizer PointerEntered="OnCardPointerEntered" PointerExited="OnCardPointerExited" />
                     </Border.GestureRecognizers>
                     <VerticalStackLayout Spacing="6">
                         <Image Source="tab_favorites.png" WidthRequest="28" HeightRequest="28" />
-                        <Label Text="3. Save favorites" Style="{StaticResource WelcomeStepText}" />
+                        <Label Text="3. View favorites" Style="{StaticResource WelcomeStepText}" />
                     </VerticalStackLayout>
                 </Border>
             </HorizontalStackLayout>

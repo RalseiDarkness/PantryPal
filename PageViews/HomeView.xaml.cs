@@ -28,9 +28,7 @@ public partial class HomeView : ContentPage
         int count = new PantryService().Load().Count;
         StartButton.Text = count == 0
             ? "Start your pantry"
-            : count == 1
-                ? "Find recipes with your 1 ingredient"
-                : $"Find recipes with your {count} ingredients";
+            : "Start Cooking";
 
         // the first time, wait for Loaded instead, the page isn't on screen yet so the animation can't run
         if (_hasAnimated)
@@ -108,5 +106,23 @@ public partial class HomeView : ContentPage
         }
 
         await Shell.Current.GoToAsync($"//{e.Parameter}");
+    }
+
+    // the mouse moved onto a card, it grows a tiny bit
+    private async void OnCardPointerEntered(object? sender, PointerEventArgs e)
+    {
+        if (sender is Border card)
+        {
+            await ViewAnimations.HoverInAsync(card);
+        }
+    }
+
+    // the mouse left the card, it shrinks back to normal
+    private async void OnCardPointerExited(object? sender, PointerEventArgs e)
+    {
+        if (sender is Border card)
+        {
+            await ViewAnimations.HoverOutAsync(card);
+        }
     }
 }

@@ -319,6 +319,23 @@ public class RecipeApiService
 
                 ingredientIds.Add(ingredientId);
             }
+
+            // also add close names, so "chicken breast" finds recipes that say "chicken breasts"
+            // and "garlic" finds recipes that say "garlic cloves"
+            // suggestions can't be empty here, the exact match above came from it
+            foreach (IngredientResult suggestion in suggestions!)
+            {
+                // skip names that are a different food, like "garlic powder"
+                if (!IngredientNames.IsSameIngredient(suggestion.IngredientName, ingredientName))
+                {
+                    continue;
+                }
+
+                foreach (int ingredientId in suggestion.IngredientIds)
+                {
+                    ingredientIds.Add(ingredientId);
+                }
+            }
         }
 
         return ingredientIds.ToList();

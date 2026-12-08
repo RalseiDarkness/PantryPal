@@ -58,6 +58,18 @@ public static class ViewAnimations
         await view.ScaleToAsync(1, 90, Easing.CubicOut);
     }
 
+    // the mouse moved onto a card, it grows a tiny bit
+    public static async Task HoverInAsync(VisualElement view)
+    {
+        await view.ScaleToAsync(1.03, 120, Easing.CubicOut);
+    }
+
+    // the mouse left the card, it goes back to normal size
+    public static async Task HoverOutAsync(VisualElement view)
+    {
+        await view.ScaleToAsync(1, 120, Easing.CubicOut);
+    }
+
     // just fades in, used for pictures once they finish downloading
     public static async Task FadeInAsync(
         VisualElement view,

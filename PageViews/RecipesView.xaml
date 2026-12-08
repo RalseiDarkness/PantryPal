@@ -60,8 +60,11 @@
                         MaximumHeightRequest="450">
 
                         <!-- tapping the card opens the recipe detail page -->
+                        <!-- the pointer one runs when the mouse moves on or off the card, for the hover grow -->
                         <Border.GestureRecognizers>
                             <TapGestureRecognizer Tapped="OnRecipeTapped" />
+                            <PointerGestureRecognizer PointerEntered="OnCardPointerEntered"
+                                                      PointerExited="OnCardPointerExited" />
                         </Border.GestureRecognizers>
 
                         <!-- row 0 photo, row 1 text, row 2 minutes, row 3 servings -->
@@ -101,11 +104,25 @@
                                         MaxLines="3"
                                         VerticalOptions="Start" />
 
+                                <!-- what you still need, orange normally, green when you have everything -->
+                                <!-- the DataTrigger swaps the color when IsReadyToCook is true -->
+                                <!-- one line only, a long list ends with ... so every card stays the same size -->
+                                <!-- the full list is on the recipe page -->
                                 <Label Text="{Binding MatchText}"
                                         Style="{StaticResource ItemDetail}"
-                                        LineBreakMode="WordWrap"
-                                        MaxLines="3"
-                                        VerticalOptions="Start" />
+                                        FontFamily="PoppinsSemibold"
+                                        TextColor="{StaticResource PantryOrange}"
+                                        LineBreakMode="TailTruncation"
+                                        MaxLines="1"
+                                        VerticalOptions="Start">
+                                    <Label.Triggers>
+                                        <DataTrigger TargetType="Label"
+                                                     Binding="{Binding IsReadyToCook}"
+                                                     Value="True">
+                                            <Setter Property="TextColor" Value="{StaticResource PantryAddText}" />
+                                        </DataTrigger>
+                                    </Label.Triggers>
+                                </Label>
 
                                 <!-- StringFormat puts the value where {0} is, like "Difficulty: Easy" -->
                                 <Label Text="{Binding Difficulty, StringFormat='Difficulty: {0}'}"

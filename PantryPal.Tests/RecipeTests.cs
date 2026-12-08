@@ -143,16 +143,69 @@ public class RecipeTests
         Assert.Empty(recipe.GetInstructionSteps());
     }
 
-    // Confirms the recipe card reports pantry matches and missing ingredients accurately.
+    // a few missing items are listed by name, lots of them just give the number
     [Fact]
-    public void MatchText_CountsIngredients()
+    public void MatchText_SaysWhatYouNeed()
     {
-        var recipe = new RecipeSearchResult
+        var few = new RecipeSearchResult { MissingIngredients = ["flour", "sugar"] };
+        var many = new RecipeSearchResult { MissingIngredients = ["a", "b", "c", "d", "e"] };
+        var none = new RecipeSearchResult { MatchingIngredients = ["eggs"] };
+
+        Assert.Equal("Just need flour, sugar", few.MatchText);
+        Assert.Equal("Need 5 more ingredients", many.MatchText);
+        Assert.Equal("Ready to cook!", none.MatchText);
+        Assert.True(none.IsReadyToCook);
+    }
+
+    // salt pepper oil and water are basics, bell pepper and chicken broth are not
+    [Theory]
+    [InlineData("salt", true)]
+    [InlineData("sea salt and pepper", true)]
+    [InlineData("extra virgin olive oil", true)]
+    [InlineData("water", true)]
+    [InlineData("bell pepper", false)]
+    [InlineData("chicken broth", false)]
+    [InlineData("reserved pasta water", false)]
+    public void IsKitchenBasic_OnlyMatchesBasics(string name, bool expected)
+    {
+        Assert.Equal(expected, IngredientNames.IsKitchenBasic(name));
+    }
+
+    // plurals and words like cloves don't make a different ingredient
+    [Theory]
+    [InlineData("chicken breast", "chicken breasts", true)]
+    [InlineData("garlic", "garlic cloves", true)]
+    [InlineData("tomato", "tomatoes", true)]
+    [InlineData("parsley", "parsley leaves", true)]
+    [InlineData("egg", "eggplant", false)]
+    [InlineData("garlic", "garlic powder", false)]
+    [InlineData("egg", "egg white", false)]
+    public void IsSameIngredient_IgnoresPluralsAndExtraWords(string first, string second, bool expected)
+    {
+        Assert.Equal(expected, IngredientNames.IsSameIngredient(first, second));
+    }
+
+    // a recipe missing only salt and oil goes first and counts as ready
+    [Fact]
+    public void SortByEasiestToMake_PutsReadyRecipesFirst()
+    {
+        var manyMissing = new RecipeSearchResult
         {
-            MatchingIngredients = ["eggs", "milk"],
-            MissingIngredients = ["flour"]
+            Title = "big",
+            MatchingIngredients = ["eggs", "milk", "flour"],
+            MissingIngredients = ["a", "b", "c", "d", "e", "f"]
+        };
+        var onlyBasicsMissing = new RecipeSearchResult
+        {
+            Title = "easy",
+            MatchingIngredients = ["eggs"],
+            MissingIngredients = ["salt", "olive oil"]
         };
 
-        Assert.Equal("Uses 2 of your ingredients, needs 1 more", recipe.MatchText);
+        var sorted = RecipeSearchResult.SortByEasiestToMake([manyMissing, onlyBasicsMissing]);
+
+        Assert.Equal("easy", sorted[0].Title);
+        Assert.True(sorted[0].IsReadyToCook);
+        Assert.Equal(["salt", "olive oil"], sorted[0].BasicIngredients);
     }
 }

@@ -130,6 +130,12 @@
                 <Label x:Name="IngredientsMissing" Text="You still need" Style="{StaticResource SectionTitle}" />
                 <Label Text="{Binding NeedText}" Style="{StaticResource BodyText}" />
 
+                <!-- salt, pepper, oil and water, hidden when the recipe has none -->
+                <Label Text="Kitchen basics you probably have" Style="{StaticResource SectionTitle}"
+                       IsVisible="{Binding HasBasics}" />
+                <Label Text="{Binding BasicsText}" Style="{StaticResource BodyText}"
+                       IsVisible="{Binding HasBasics}" />
+
                 <!-- ai ideas for swapping ingredients you don't have -->
                 <Label Text="Suggested substitutions" Style="{StaticResource SectionTitle}"
                        IsVisible="{Binding HasSubstitutions}" />

@@ -127,7 +127,8 @@ public partial class RecipesView : ContentPage
             // ask the api for the best matches, each with a quick ai difficulty rating
             RecipeRecommendationResponse result =
                 await api_service.GetRecommendationsAsync(_ingredients);
-            var recipes = result.Recipes;
+            // recipes you can make right now go first, then the ones missing the fewest things
+            var recipes = RecipeSearchResult.SortByEasiestToMake(result.Recipes);
             _animatedRecipeIds.Clear();
 
             // remember which pantry these results are for
@@ -144,12 +145,22 @@ public partial class RecipesView : ContentPage
             }
             else
             {
-                // ? and : is a short if else, it picks one message depending on whether the ai worked
-                string searchStatus = result.ComplexityAvailable
-                    ? $"Found {recipes.Count} matching recipes. Complexity ratings are AI-generated."
-                    : string.IsNullOrWhiteSpace(result.ComplexityError)
-                        ? "AI complexity is unavailable. Showing database matches."
-                        : result.ComplexityError;
+                // how many you can make, then a note about the ai difficulty ratings
+                string aiNote;
+                if (result.ComplexityAvailable)
+                {
+                    aiNote = "Complexity ratings are AI-generated.";
+                }
+                else if (string.IsNullOrWhiteSpace(result.ComplexityError))
+                {
+                    aiNote = "AI complexity is unavailable.";
+                }
+                else
+                {
+                    aiNote = result.ComplexityError;
+                }
+
+                string searchStatus = MakeableSummary(recipes) + " " + aiNote;
 
                 // fill in the stars for recipes that are already favorites
                 try
@@ -233,6 +244,33 @@ public partial class RecipesView : ContentPage
         }
     }
 
+    // the short line under the button, like "2 recipes you can make now, 4 need 3 things or less."
+    private static string MakeableSummary(List<RecipeSearchResult> recipes)
+    {
+        // count the recipes with nothing missing, and the ones missing 1 to 3 things
+        int readyCount = 0;
+        int closeCount = 0;
+        foreach (RecipeSearchResult recipe in recipes)
+        {
+            int missing = recipe.MissingIngredients.Count;
+            if (missing == 0)
+            {
+                readyCount++;
+            }
+            else if (missing <= 3)
+            {
+                closeCount++;
+            }
+        }
+
+        if (readyCount == 0 && closeCount == 0)
+        {
+            return "Nothing is close yet, add a few more pantry items to unlock more recipes.";
+        }
+
+        return readyCount + " you can make now, " + closeCount + " need 3 things or less.";
+    }
+
     // these two run when a card gets its recipe or shows up on screen
     // both try the animation because either one can happen last
     private async void OnRecipeCardBindingContextChanged(
@@ -311,5 +349,23 @@ public partial class RecipesView : ContentPage
             recipe,
             api_service,
             _ingredients.ToList()));
+    }
+
+    // the mouse moved onto a card, it grows a tiny bit
+    private async void OnCardPointerEntered(object? sender, PointerEventArgs e)
+    {
+        if (sender is Border card)
+        {
+            await ViewAnimations.HoverInAsync(card);
+        }
+    }
+
+    // the mouse left the card, it shrinks back to normal
+    private async void OnCardPointerExited(object? sender, PointerEventArgs e)
+    {
+        if (sender is Border card)
+        {
+            await ViewAnimations.HoverOutAsync(card);
+        }
     }
 }

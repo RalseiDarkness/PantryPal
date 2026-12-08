@@ -143,4 +143,22 @@ public partial class FavoritesView : ContentPage
                 _apiService,
                 ingredients));
     }
+
+    // the mouse moved onto a card, it grows a tiny bit
+    private async void OnCardPointerEntered(object? sender, PointerEventArgs e)
+    {
+        if (sender is Border card)
+        {
+            await ViewAnimations.HoverInAsync(card);
+        }
+    }
+
+    // the mouse left the card, it shrinks back to normal
+    private async void OnCardPointerExited(object? sender, PointerEventArgs e)
+    {
+        if (sender is Border card)
+        {
+            await ViewAnimations.HoverOutAsync(card);
+        }
+    }
 }

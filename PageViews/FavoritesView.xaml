@@ -56,8 +56,11 @@
                         MaximumHeightRequest="350">
 
                         <!-- tapping the card opens the recipe detail page -->
+                        <!-- the pointer one runs when the mouse moves on or off the card, for the hover grow -->
                         <Border.GestureRecognizers>
                             <TapGestureRecognizer Tapped="OnRecipeTapped" />
+                            <PointerGestureRecognizer PointerEntered="OnCardPointerEntered"
+                                                      PointerExited="OnCardPointerExited" />
                         </Border.GestureRecognizers>
 
                         <!-- row 0 photo and star, row 1 title, row 2 minutes, row 3 servings -->

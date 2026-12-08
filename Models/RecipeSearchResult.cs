@@ -50,6 +50,47 @@ public class RecipeSearchResult : INotifyPropertyChanged
     // ingredients you still need to buy
     public List<string> MissingIngredients { get; set; } = new List<string>();
 
+    // things like salt, pepper and oil, we guess you already have them
+    public List<string> BasicIngredients { get; set; } = new List<string>();
+
+    // moves salt, pepper, oil and water out of the need list
+    // so a recipe that only needs those counts as ready to cook
+    public void MoveBasicsOutOfMissing()
+    {
+        // sort each missing item into one of two new lists
+        List<string> stillNeed = new List<string>();
+        List<string> basics = new List<string>();
+
+        foreach (string name in MissingIngredients)
+        {
+            if (IngredientNames.IsKitchenBasic(name))
+            {
+                basics.Add(name);
+            }
+            else
+            {
+                stillNeed.Add(name);
+            }
+        }
+
+        MissingIngredients = stillNeed;
+        BasicIngredients = basics;
+        MissingIngredientCount = stillNeed.Count;
+    }
+
+    // puts the recipes you can make first, fewest missing ingredients at the top
+    // recipes that tie keep the api's order, which already puts the ones that use more of your pantry first
+    public static List<RecipeSearchResult> SortByEasiestToMake(List<RecipeSearchResult> recipes)
+    {
+        foreach (RecipeSearchResult recipe in recipes)
+        {
+            recipe.MoveBasicsOutOfMissing();
+        }
+
+        // OrderBy sorts small to big by the number we give it
+        return recipes.OrderBy(recipe => recipe.MissingIngredients.Count).ToList();
+    }
+
     // tells the screen when a value changed so it can redraw
     public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -98,10 +139,42 @@ public class RecipeSearchResult : INotifyPropertyChanged
         get { return ReadyInMinutes + " min, serves " + Servings; }
     }
 
-    // like "Uses 2 of your ingredients, needs 1 more"
+    // the line on each card that says what you still need
+    // nothing missing says ready, a few missing lists them, lots missing just gives the number
     public string MatchText
     {
-        get { return "Uses " + MatchingIngredients.Count + " of your ingredients, needs " + MissingIngredients.Count + " more"; }
+        get
+        {
+            int missing = MissingIngredients.Count;
+            if (missing == 0)
+            {
+                return "Ready to cook!";
+            }
+
+            if (missing <= 3)
+            {
+                return "Just need " + string.Join(", ", MissingIngredients);
+            }
+
+            return "Need " + missing + " more ingredients";
+        }
+    }
+
+    // true when you have everything, the card line turns green
+    public bool IsReadyToCook
+    {
+        get { return MissingIngredients.Count == 0; }
+    }
+
+    // the basics line on the detail page, like "salt, olive oil"
+    public string BasicsText
+    {
+        get { return string.Join(", ", BasicIngredients); }
+    }
+
+    public bool HasBasics
+    {
+        get { return BasicIngredients.Count > 0; }
     }
 
     // the lists as one line with commas, like "eggs, milk"
