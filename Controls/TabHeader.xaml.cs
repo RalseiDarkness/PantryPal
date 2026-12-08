@@ -1,20 +1,19 @@
 namespace PantryPal.Controls;
 
-// Reusable custom navigation header that highlights the active tab and routes
-// button taps through Shell.
+// the header at the top of every page, with the title and the tab buttons
+// it's a ContentView so each page can reuse it
 
 public partial class TabHeader : ContentView
 {
-    // Initializes the header's buttons and title label.
     public TabHeader()
     {
         InitializeComponent();
     }
 
-    // Each page sets this in XAML: <controls:TabHeader PageTitle="My Pantry" />
+    // each page sets this in xaml, like <controls:TabHeader PageTitle="My Pantry" />
 
 
-    // Updates the page title and highlights the tab whose label matches it.
+    // sets the title and highlights the tab button with the same name
     public string PageTitle
     {
         get => TitleLabel.Text;
@@ -22,6 +21,7 @@ public partial class TabHeader : ContentView
         {
             TitleLabel.Text = value;
 
+            // the matching button gets a card background and dark text, the others are see through and grey
             foreach (Button button in new[] { FavoritesButton, RecipesButton, PantryButton })
             {
                 bool selected = button.Text == value;
@@ -31,14 +31,15 @@ public partial class TabHeader : ContentView
         }
     }
 
-    // Controls whether the shared brand mark appears in this header.
+    // shows or hides the logo in the header
     public bool ShowLogo
     {
         get => BrandLogo.IsVisible;
         set => BrandLogo.IsVisible = value;
     }
 
-    // Navigates to the route associated with the tab that was tapped.
+    // runs when a tab button is pressed
+    // CommandParameter holds the page's route name, GoToAsync goes to it
     private async void OnTabClicked(object? sender, EventArgs e)
     {
         var route = (string)((Button)sender!).CommandParameter;

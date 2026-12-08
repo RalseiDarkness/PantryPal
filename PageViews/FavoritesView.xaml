@@ -7,15 +7,16 @@
              Title="Favorites"
              BackgroundColor="{StaticResource PantryBackground}">
 
+    <!-- row 0 header, row 1 the favorite cards -->
     <Grid RowDefinitions="Auto,Auto,*" RowSpacing="12" Padding="24,0,24,20">
 
         <!-- tabs and page name -->
         <controls:TabHeader PageTitle="Favorites" />
 
-        <!-- recipe results, the code behind fills ItemsSource after a search -->
+        <!-- favorite recipe cards, the code behind fills ItemsSource in OnAppearing -->
         <CollectionView Grid.Row="1" x:Name="FavoriteList" SelectionMode="None">
 
-            <!-- shown before the first search or when nothing matched -->
+            <!-- shown when there are no favorites yet -->
             <CollectionView.EmptyView>
                 <VerticalStackLayout VerticalOptions="Center" HorizontalOptions="Center" Spacing="4">
                     <Label Text="No recipes yet" Style="{StaticResource ItemTitle}"
@@ -25,9 +26,9 @@
                 </VerticalStackLayout>
             </CollectionView.EmptyView>
 
-            <!-- Makes recipe stay on the same row until 4, then recipe goes to next row -->
+            <!-- 4 cards per row, then the next card starts a new row -->
             <CollectionView.ItemsLayout>
-                <GridItemsLayout Orientation="Vertical" 
+                <GridItemsLayout Orientation="Vertical"
                     Span="4"
                     HorizontalItemSpacing="15"
                     VerticalItemSpacing="15" />
@@ -35,15 +36,15 @@
 
             <CollectionView.ItemTemplate>
 
-                <!-- x:DataType checks every {Binding} name against Favorites -->
+                <!-- x:DataType checks every {Binding} name against RecipeSearchResult -->
                 <DataTemplate x:DataType="models:RecipeSearchResult">
 
-                    <!-- Padding adds the gap under each card -->
+                    <!-- Padding adds the gap under each card, the two events start the fade in animation -->
                     <Grid Padding="0,0,0,12"
                           BindingContextChanged="OnFavoriteCardBindingContextChanged"
                           Loaded="OnFavoriteCardLoaded">
 
-                        <!-- Style of the border -->
+                        <!-- the white rounded card -->
                         <Border
                         HorizontalOptions="Start"
                         VerticalOptions="Start"
@@ -54,11 +55,12 @@
                         MaximumWidthRequest="450"
                         MaximumHeightRequest="350">
 
-                        <!-- When recipe clicked, takes you to detailed description of recipe -->
+                        <!-- tapping the card opens the recipe detail page -->
                         <Border.GestureRecognizers>
                             <TapGestureRecognizer Tapped="OnRecipeTapped" />
                         </Border.GestureRecognizers>
 
+                        <!-- row 0 photo and star, row 1 title, row 2 minutes, row 3 servings -->
                         <Grid RowDefinitions="110, Auto, Auto, Auto">
 
                                 <Image Grid.Row="0"
@@ -66,6 +68,7 @@
                                     Aspect="AspectFill"
                                     IsVisible="{Binding HasImage}"/>
 
+                                <!-- tapping the star removes it from favorites -->
                                 <ImageButton Grid.Row="0"
                                          HorizontalOptions="End"
                                          VerticalOptions="Start"

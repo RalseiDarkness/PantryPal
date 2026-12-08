@@ -13,7 +13,8 @@
         <!-- tabs and page name -->
         <controls:TabHeader PageTitle="Find Recipes" />
 
-        <!-- CollectionView virtualizes the potentially 100 SQL matches; code-behind supplies them after a search. -->
+        <!-- recipe cards, the code behind fills ItemsSource after a search -->
+        <!-- CollectionView only draws the cards on screen, so a long list stays fast -->
         <CollectionView Grid.Row="1"
                 x:Name="RecipeList"
                 SelectionMode="None"
@@ -29,7 +30,7 @@
                 </VerticalStackLayout>
             </CollectionView.EmptyView>
 
-            <!-- Makes recipe stay on the same row until 4, then recipe goes to next row -->
+            <!-- 4 cards per row, then the next card starts a new row -->
             <CollectionView.ItemsLayout>
                 <GridItemsLayout Orientation="Vertical" 
                     Span="4"
@@ -42,12 +43,12 @@
                 <!-- x:DataType checks every {Binding} name against RecipeSearchResult -->
                 <DataTemplate x:DataType="models:RecipeSearchResult">
 
-                    <!-- Padding adds the gap under each card -->
+                    <!-- Padding adds the gap under each card, the two events start the fade in animation -->
                     <Grid Padding="0,0,0,12"
                           BindingContextChanged="OnRecipeCardBindingContextChanged"
                           Loaded="OnRecipeCardLoaded">
 
-                        <!-- Style of the border -->
+                        <!-- the white rounded card -->
                         <Border
                         HorizontalOptions="Start"
                         VerticalOptions="Start"
@@ -58,18 +59,21 @@
                         MaximumWidthRequest="450"
                         MaximumHeightRequest="450">
 
-                        <!-- When recipe clicked, takes you to detailed description of recipe -->
+                        <!-- tapping the card opens the recipe detail page -->
                         <Border.GestureRecognizers>
                             <TapGestureRecognizer Tapped="OnRecipeTapped" />
                         </Border.GestureRecognizers>
 
+                        <!-- row 0 photo, row 1 text, row 2 minutes, row 3 servings -->
                         <Grid RowDefinitions="110, Auto, Auto, Auto">
 
+                            <!-- the photo, hidden when there isn't one -->
                             <Image Grid.Row="0"
                                    Source="{Binding ImageURL}"
                                    Aspect="AspectFill"
                                    IsVisible="{Binding HasImage}" />
 
+                            <!-- the favorite star in the top right corner of the photo -->
                             <ImageButton Grid.Row="0"
                                          HorizontalOptions="End"
                                          VerticalOptions="Start"
@@ -79,6 +83,7 @@
                                          Margin="10"
                                          Clicked="OnFavoriteClicked" />
 
+                            <!-- title, summary, how many ingredients match, and difficulty -->
                             <VerticalStackLayout Grid.Row="1"
                                                  Spacing="2"
                                                  Padding="13,13,13,0">
@@ -100,11 +105,13 @@
                                         MaxLines="3"
                                         VerticalOptions="Start" />
 
+                                <!-- StringFormat puts the value where {0} is, like "Difficulty: Easy" -->
                                 <Label Text="{Binding Difficulty, StringFormat='Difficulty: {0}'}"
                                        IsVisible="{Binding HasDifficulty}"
                                        Style="{StaticResource ItemDetail}" />
                             </VerticalStackLayout>
 
+                            <!-- cook time and servings at the bottom of the card -->
                             <Grid Grid.Row="2"
                                   ColumnDefinitions="*,Auto">
                                 <Label Grid.Column="0"
@@ -130,6 +137,7 @@
 
         </CollectionView>
 
+        <!-- loading animation in the same row as the list, shown while searching -->
         <controls:LoadingPlaceholder x:Name="SearchLoading"
                                     Grid.Row="1"
                                     IsVisible="False"
@@ -144,6 +152,7 @@
                    LineBreakMode="WordWrap" MaxLines="2" HorizontalOptions="Center"
                    HorizontalTextAlignment="Center" />
 
+            <!-- runs OnFindClicked in the code behind -->
             <Button x:Name="FindButton" Text="Find recipes" Style="{StaticResource WideButton}"
                     Clicked="OnFindClicked" />
 

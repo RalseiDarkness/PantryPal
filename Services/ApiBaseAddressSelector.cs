@@ -1,15 +1,16 @@
 namespace PantryPal.Services;
 
-// Selects the API host for the app's build configuration and runtime platform.
-// Debug overrides allow local physical-device testing without changing code.
+// picks which api web address the app talks to
+// normally the real one on azure, but a debug build can point at a copy running on your computer
 
 public static class ApiBaseAddressSelector
 {
-    // Deployed API used by default in every build configuration.
+    // the real api on azure, used unless a debug address is set
     public const string ReleaseApiBaseAddress =
     "https://pantrypal-api-frgrbrbjcccbh3gn.westus-01.azurewebsites.net/";
 
-    // Returns a validated Debug override or the deployed API.
+    // gives back the address to use
+    // debugOverride comes from the PANTRYPAL_API_BASE_URL setting, see MauiProgram
     public static Uri Select(
         bool isDebug,
         string platform,
@@ -17,14 +18,15 @@ public static class ApiBaseAddressSelector
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(platform);
 
+        // only debug builds can use a different address
         if (isDebug && !string.IsNullOrWhiteSpace(debugOverride))
         {
             var overrideAddress = ParseBaseAddress(debugOverride);
             if (string.Equals(platform, "Android", StringComparison.OrdinalIgnoreCase) &&
                 overrideAddress.IsLoopback)
             {
-                // Android's emulator has its own loopback; 10.0.2.2 routes back to
-                // the development machine where a local API is listening.
+                // on the android emulator localhost means the emulator itself
+                // 10.0.2.2 is how the emulator reaches your computer instead
                 var emulatorAddress = new UriBuilder(overrideAddress)
                 {
                     Host = "10.0.2.2"
@@ -38,7 +40,8 @@ public static class ApiBaseAddressSelector
         return new Uri(ReleaseApiBaseAddress);
     }
 
-    // Validates a Debug API URL and normalizes it for resolving relative endpoint paths.
+    // checks the debug address is a real http or https link, throws an error if not
+    // also makes sure it ends with / so "api/..." gets added on correctly
     private static Uri ParseBaseAddress(string value)
     {
         if (!Uri.TryCreate(value, UriKind.Absolute, out var address) ||

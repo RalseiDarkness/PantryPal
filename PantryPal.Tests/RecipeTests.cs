@@ -58,6 +58,62 @@ public class RecipeTests
         Assert.Equal(["Simmer for 20 minutes."], recipe.GetInstructionSteps());
     }
 
+    // An "Instructions" heading at the start is dropped, even when glued to step one.
+    [Theory]
+    [InlineData("Instructions\n\nHeat oven to 350.\n\nServe.")]
+    [InlineData("InstructionsHeat oven to 350.Serve.")]
+    public void GetInstructionSteps_DropsLeadingInstructionsHeading(string instructions)
+    {
+        var recipe = new RecipeSearchResult { Instructions = instructions };
+
+        Assert.Equal(["Heat oven to 350.", "Serve."], recipe.GetInstructionSteps());
+    }
+
+    // Source numbering is removed because the cooking page adds its own numbers.
+    [Fact]
+    public void GetInstructionSteps_RemovesSourceNumbering()
+    {
+        var recipe = new RecipeSearchResult
+        {
+            Instructions = "Step 1: Boil water.Step 2: Add pasta.\n3. Drain and add 1.5 cups sauce."
+        };
+
+        Assert.Equal(
+            ["Boil water.", "Add pasta.", "Drain and add 1.5 cups sauce."],
+            recipe.GetInstructionSteps());
+    }
+
+    // Section headings are joined to the following step instead of becoming their own step.
+    [Fact]
+    public void GetInstructionSteps_JoinsSectionHeadingsToNextStep()
+    {
+        var recipe = new RecipeSearchResult
+        {
+            Instructions = "<ol><li>For the cake:</li><li>Mix the flour.</li><li>FROSTING</li><li>Beat the butter.</li></ol>"
+        };
+
+        Assert.Equal(
+            ["For the cake: Mix the flour.", "FROSTING: Beat the butter."],
+            recipe.GetInstructionSteps());
+    }
+
+    // Very long paragraphs are cut into smaller groups of whole sentences.
+    [Fact]
+    public void GetInstructionSteps_SplitsVeryLongParagraphs()
+    {
+        var sentence = "Stir the sauce slowly over low heat until it thickens a little more.";
+        var recipe = new RecipeSearchResult
+        {
+            Instructions = string.Join(" ", Enumerable.Repeat(sentence, 10))
+        };
+
+        var steps = recipe.GetInstructionSteps();
+
+        Assert.True(steps.Count > 1);
+        Assert.All(steps, step => Assert.True(step.Length <= 300));
+        Assert.All(steps, step => Assert.EndsWith(".", step));
+    }
+
     // Missing instructions produce an empty step list instead of a parsing error.
     [Fact]
     public void Steps_IsEmptyWithoutInstructions()

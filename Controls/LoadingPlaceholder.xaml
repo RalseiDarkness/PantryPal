@@ -9,7 +9,8 @@
              VerticalOptions="Center">
 
    <Grid>
-       <!-- Fit the 16:9 video in its shared 300 x 168.75 DIP viewport without cropping. -->
+       <!-- the looping loading video, AspectFit shows the whole video without cutting it off -->
+       <!-- it doesn't autoplay, the code behind plays it when it's visible -->
        <toolkit:MediaElement
            x:Name="AnimationPlayer"
            Source="embed://loading-animation.mp4"

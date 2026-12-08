@@ -5,16 +5,23 @@ using PantryPal.Controls;
 
 namespace PantryPal.PageViews;
 
-// Loads saved favorites from local storage and opens the shared detail flow
-// when a user selects one; favorites do not require a separate API catalog.
+// the favorites page, shows recipes you starred
+// they're saved on the device so this page works without the api
 public partial class FavoritesView : ContentPage
 {
+    // saves and loads favorites
     private readonly FavoriteService _favoriteService;
+
+    // passed along to the detail page for the ai analysis
     private readonly RecipeApiService _apiService;
+
+    // reads the pantry so the detail page knows what you have
     private readonly PantryService _pantryService = new();
+
+    // favorites whose card already animated, so each one only animates once
     private readonly HashSet<int> _animatedFavoriteIds = [];
 
-    // Supplies favorite storage and recipe API access to this page.
+    // runs once when the page is made, MauiProgram hands in the services
     public FavoritesView(
         FavoriteService favoriteService,
         RecipeApiService apiService)
@@ -25,8 +32,7 @@ public partial class FavoritesView : ContentPage
         _apiService = apiService;
     }
 
-    // Reloads the device-local favorite snapshots whenever this tab appears.
-    // The recipe API is contacted only if the user opens a favorite's details.
+    // runs every time the tab opens, reloads the favorites from the file
     protected override async void OnAppearing()
     {
         base.OnAppearing();
@@ -39,6 +45,7 @@ public partial class FavoritesView : ContentPage
             _animatedFavoriteIds.Clear();
             FavoriteList.ItemsSource = favorites;
         }
+        // the file couldn't be read, show a popup
         catch (Exception)
         {
             FavoriteList.ItemsSource = null;
@@ -50,9 +57,10 @@ public partial class FavoritesView : ContentPage
         }
     }
 
-    // Removes the selected recipe and restores its previous state if saving fails.
+    // runs when a star is tapped, takes the recipe out of favorites
     private async void OnFavoriteClicked(object? sender, EventArgs e)
     {
+        // the star's BindingContext is the recipe on that card
         if (sender is not ImageButton button ||
             button.BindingContext is not RecipeSearchResult recipe)
         {
@@ -65,15 +73,26 @@ public partial class FavoritesView : ContentPage
         {
             await _favoriteService.RemoveFavoriteAsync(recipe.RecipeID);
         }
+        // saving failed, put the star back
         catch (Exception)
         {
             recipe.IsFavorite = wasFavorite;
         }
 
+        // the star pops, then the card fades away before the list reloads
+        // star is inside the inner grid, inside the border, inside the outer grid that holds the whole card
+        await ViewAnimations.PopAsync(button);
+        if (button.Parent?.Parent?.Parent is VisualElement card)
+        {
+            await card.FadeToAsync(0, 200, Easing.CubicIn);
+        }
+
+        // reload the list so the removed recipe disappears
         OnAppearing();
     }
 
-    // Checks whether a newly bound favorite card needs its one-time entrance animation.
+    // these two run when a card gets its recipe or shows up on screen
+    // both try the animation because either one can happen last
     private async void OnFavoriteCardBindingContextChanged(
         object? sender,
         EventArgs e)
@@ -81,13 +100,12 @@ public partial class FavoritesView : ContentPage
         await AnimateFavoriteCardIfNeededAsync(sender as VisualElement);
     }
 
-    // Checks whether a loaded favorite card needs its one-time entrance animation.
     private async void OnFavoriteCardLoaded(object? sender, EventArgs e)
     {
         await AnimateFavoriteCardIfNeededAsync(sender as VisualElement);
     }
 
-    // Animates each favorite recipe once after the list is loaded.
+    // slides in a card the first time its recipe shows up
     private async Task AnimateFavoriteCardIfNeededAsync(VisualElement? card)
     {
         if (card?.BindingContext is not RecipeSearchResult recipe ||
@@ -100,8 +118,8 @@ public partial class FavoritesView : ContentPage
         await ViewAnimations.FadeSlideInAsync(card);
     }
 
-    // Favorites retain recipe data, not a pantry snapshot. Read the current local
-    // pantry so the shared detail page can request analysis for today's ingredients.
+    // runs when a card is tapped, opens the same detail page the recipes tab uses
+    // it reads the pantry now so the ai compares with what you have today
     private async void OnRecipeTapped(
         object? sender,
         TappedEventArgs e)
@@ -111,6 +129,9 @@ public partial class FavoritesView : ContentPage
         {
             return;
         }
+
+        // the card squishes a little before the page opens
+        await ViewAnimations.PressAsync(card);
 
         List<string> ingredients = _pantryService.Load()
             .Select(item => item.Name)

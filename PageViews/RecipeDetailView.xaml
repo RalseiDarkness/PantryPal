@@ -36,20 +36,23 @@
                     <Image Source="{Binding ImageURL}" Aspect="AspectFill" />
                 </Border>
 
+                <!-- title and the "30 min, serves 4" line -->
                 <Label Text="{Binding Title}" Style="{StaticResource ItemTitle}"
                        FontSize="24" LineBreakMode="WordWrap" />
                 <Label Text="{Binding Summary}" Style="{StaticResource ItemDetail}" />
 
-                <!-- SQL-backed details display first; code-behind requests AI analysis on appearance. -->
+                <!-- loading animation while the ai works, and a message if the ai fails -->
                 <controls:LoadingPlaceholder x:Name="AnalysisLoading"
                                              IsVisible="False"
                                              HorizontalOptions="Center" />
                 <Label x:Name="AnalysisStatus" Style="{StaticResource ItemDetail}"
                        IsVisible="False" LineBreakMode="WordWrap" />
 
+                <!-- everything below with IsVisible bound to a Has property hides itself when it's empty -->
                 <Label Text="{Binding Overview}" Style="{StaticResource BodyText}"
                        IsVisible="{Binding HasOverview}" />
 
+                <!-- the ai section, starts invisible and fades in when the ai answers -->
                 <VerticalStackLayout x:Name="AnalysisContent" Spacing="8"
                                      Opacity="0">
                     <Label Text="AI recommendation" Style="{StaticResource SectionTitle}"
@@ -64,7 +67,7 @@
 
                     <VerticalStackLayout x:Name="AnalysisDetails" Spacing="8"
                                          IsVisible="False">
-                        <!-- Optional AI evidence sections remain hidden when the API has no analysis. -->
+                        <!-- the extra details, closed until show more is pressed -->
                         <Label Text="Region of Origin" Style="{StaticResource SectionTitle}"
                                IsVisible="{Binding HasRegionOfOrigin}" />
                         <Label Text="{Binding RegionOfOrigin}" Style="{StaticResource BodyText}"
@@ -94,6 +97,7 @@
                                IsVisible="{Binding HasOtherConsiderations}" />
                     </VerticalStackLayout>
 
+                    <!-- the show more and show less button -->
                     <Border BackgroundColor="{StaticResource PantryField}"
                             Stroke="{StaticResource PantryCard}"
                             StrokeThickness="2"
@@ -126,12 +130,13 @@
                 <Label x:Name="IngredientsMissing" Text="You still need" Style="{StaticResource SectionTitle}" />
                 <Label Text="{Binding NeedText}" Style="{StaticResource BodyText}" />
 
+                <!-- ai ideas for swapping ingredients you don't have -->
                 <Label Text="Suggested substitutions" Style="{StaticResource SectionTitle}"
                        IsVisible="{Binding HasSubstitutions}" />
                 <Label Text="{Binding SubstitutionsText}" Style="{StaticResource BodyText}"
                        IsVisible="{Binding HasSubstitutions}" />
                 
-                <!-- Opens the complete vertically scrollable instruction list. -->
+                <!-- opens the cooking steps page -->
                 <Button Text="Step-by-step guide" Style="{StaticResource WideButton}"
                         Clicked="OnCookAlongClicked" Margin="0,8,0,0" />
 

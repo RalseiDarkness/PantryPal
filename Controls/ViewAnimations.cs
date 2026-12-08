@@ -1,19 +1,22 @@
 namespace PantryPal.Controls;
 
-// Provides short entrance animations shared by recipe and pantry cards.
+// small fade in animations shared by the cards on every page
 public static class ViewAnimations
 {
-    // Fades a visible view in while moving it upward from a small offset.
+    // fades in while sliding up a little
+    // duration is in milliseconds, verticalOffset is how far down it starts
     public static async Task FadeSlideInAsync(
         VisualElement view,
         uint duration = 220,
         double verticalOffset = 8)
     {
+        // skip it if the view is hidden or not on screen yet
         if (!view.IsVisible || view.Handler is null)
         {
             return;
         }
 
+        // stop any old animation, start invisible and lower, then fade and slide at the same time
         view.AbortAnimation("PantryPalFadeSlideIn");
         view.Opacity = 0;
         view.TranslationY = verticalOffset;
@@ -22,7 +25,7 @@ public static class ViewAnimations
             view.TranslateToAsync(0, 0, duration, Easing.CubicOut));
     }
 
-    // Fades and scales a visible view to its normal size for a subtle entrance.
+    // fades in while growing from a bit smaller to full size
     public static async Task FadeScaleInAsync(
         VisualElement view,
         uint duration = 240,
@@ -41,7 +44,21 @@ public static class ViewAnimations
             view.ScaleToAsync(1, duration, Easing.CubicOut));
     }
 
-    // Fades a handled view in without changing its position or size.
+    // the star pops, it grows big then bounces back to normal size
+    public static async Task PopAsync(VisualElement view)
+    {
+        await view.ScaleToAsync(1.5, 120, Easing.CubicOut);
+        await view.ScaleToAsync(1, 180, Easing.SpringOut);
+    }
+
+    // the card squishes a tiny bit when you tap it, like a real button being pressed
+    public static async Task PressAsync(VisualElement view)
+    {
+        await view.ScaleToAsync(0.96, 70, Easing.CubicOut);
+        await view.ScaleToAsync(1, 90, Easing.CubicOut);
+    }
+
+    // just fades in, used for pictures once they finish downloading
     public static async Task FadeInAsync(
         VisualElement view,
         uint duration = 180)

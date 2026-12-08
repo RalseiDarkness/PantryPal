@@ -3,30 +3,34 @@ using PantryPal.Models;
 
 namespace PantryPal.Services;
 
-// Stores pantry details on this device; only ingredient names are sent to the API.
+// saves and loads the pantry in a file on this device, pantry.json
+// only the ingredient names ever get sent to the api
 public class PantryService
 {
+    // where the file lives, AppDataDirectory is the app's own folder on the device
     private readonly string pantry_path = Path.Combine(FileSystem.AppDataDirectory, "pantry.json");
 
-    // Loads saved items, preserving malformed JSON as a backup before starting with an empty pantry.
+    // reads the file and gives back the list of items
     public List<PantryItem> Load()
     {
+        // no file yet means an empty pantry
         if (!File.Exists(pantry_path)) return new List<PantryItem>();
 
         try
         {
+            // turn the json text back into a list, ?? gives an empty list if the file said null
             string json = File.ReadAllText(pantry_path);
             return JsonSerializer.Deserialize<List<PantryItem>>(json) ?? new List<PantryItem>();
         }
         catch (JsonException)
         {
-            // Keep the unreadable file so its contents can be recovered instead of overwriting it.
+            // the file is broken, rename it to .bak so it isn't lost, then start empty
             File.Move(pantry_path, pantry_path + ".bak", overwrite: true);
             return new List<PantryItem>();
         }
     }
 
-    // Replaces the saved JSON with the current pantry items.
+    // turns the list into json text and writes it over the old file
     public void Save(IEnumerable<PantryItem> items)
     {
         File.WriteAllText(pantry_path, JsonSerializer.Serialize(items));
