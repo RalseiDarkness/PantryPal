@@ -1,111 +1,142 @@
 # PantryPal
 
-## How the app uses the database
+This application allows you to cook using the ingredients in your kitchen. It
+identifies recipes you can cook, and provides AI-generated recipe information.
+Developed by Devin Chalmers, Grant Hoffman, Roman Blazhko and Joey Perkowski.
 
-The MAUI app never connects to Azure SQL itself. It calls the deployed PantryPal API
-(`Services/RecipeApiService.cs`), and the API reads the database.
+## Download
 
-1. **My Pantry** (`PageViews/PantryView`): typing 2+ letters calls
-   `GET /api/ingredients/search` for ingredient names. Picked items are saved on
-   the device in `pantry.json`.
-2. **Find Recipes** (`PageViews/RecipesView`): sends the saved pantry names to
-   `POST /api/recipes/recommendations`, which returns up to 100 SQL matches and
-   batches an AI complexity rating for the result list.
-3. **Recipe page** (`PageViews/RecipeDetailView`): tapping a recipe initially shows
-   its SQL details, then requests full AI analysis from
-   `POST /api/recipes/{recipeId}/analysis`. Successful full analyses are cached for
-   one hour per recipe and pantry ingredient set.
+See the
+[Releases page](https://github.com/RalseiDarkness/PantryPal/releases) to
+download the most recent version.
 
-Release builds use the deployed API. Debug builds use the local API by default:
-Windows and Mac Catalyst use `http://localhost:5222/`, while Android emulators
-use `http://10.0.2.2:5222/` and iOS simulators use `http://localhost:5222/`.
-Set `PANTRYPAL_API_BASE_URL` in the Debug app process to override its address.
-For physical devices, use a reachable LAN address or the deployed API; mobile
-launch configurations for passing a device-specific override are not included
-in this phase. The API service is registered through MAUI dependency injection;
-API URLs are selected centrally.
+- Windows (64-bit): Unzip the Windows download and launch
+  `PantryPal.exe`. If prompted by SmartScreen, click More info then Run
+  anyway. As the application is not signed, this is expected behaviour.
+- Apple Silicon Mac: Unzip the Mac download and launch
+  `PantryPal.app`. macOS may flag that the app has been created by an
+  unknown developer.
 
-On Windows or macOS, select the matching PantryPal desktop configuration in
-VS Code and press F5. The pre-launch task starts the API with its `http` launch
-profile and waits until it listens on port `5222` before the MAUI target starts.
-This requires the .NET MAUI extension and C# Dev Kit, plus the platform's
-installed MAUI workload and selected debug target.
+Internet access is required to search for ingredients and to obtain recipes and
+their AI information. No account is needed.
 
-The SQL search endpoint `POST /api/recipes/search` also returns up to 100 matches
-without AI analysis. Full AI analysis, including optional web research, is deferred
-until a user opens an individual recipe.
+## Features
 
-## Local Windows demo
+- My Pantry: Ingredients can be searched (with auto-complete functionality) and
+  brands, prices and dates can also be noted. The number of ingredients in your
+  pantry is displayed in a tab badge.
+- Find Recipes: As soon as this tab is opened, recipes are automatically
+  searched for. Recipes that can be cooked immediately are prioritised. Cards
+  either state Ready to cook! or specify ingredients still required. Common
+  cooking ingredients such as salt, pepper, oil and water are not flagged as
+  missing. Additionally, similar ingredient names are recognised (such as
+  'chicken breast’ and 'chicken breasts’).
+- Recipe information: This includes what ingredients are and are not present,
+  alongside AI-generated content comprising summary, origin, meal type, potential
+  allergens and alternative ingredients. Please verify the ingredients in
+  recipes if you have allergies as AI information may not always be accurate.
+- Cooking guidance and a recipe source website link.
+- A star can be clicked to favourite a recipe.
 
-Install the .NET 10 SDK and MAUI workload on Windows (Visual Studio with the
-.NET MAUI workload and Windows App SDK is recommended). For VS Code, install
-the .NET MAUI extension and configure its Windows debug target.
+## Privacy
 
-1. Ensure the Azure SQL firewall allows the demo machine and that the signed-in
-   Azure CLI identity can read the existing database tables. The API uses
-   `AzureCliCredential` in Development, so run `az login` before starting it.
-   In production, the API uses its managed identity.
-2. The Foundry project endpoint and GPT-4o deployment are configured under
-   `AzureOpenAI` in `PantryPal.Api/appsettings.json`. Environment variables can
-   override these values for local development:
+Pantry and favourite data is stored locally. Only ingredient names are shared
+with the PantryPal API for recipe searching. Brand, price and date
+information remains on your computer.
 
-   ```powershell
-   $env:AzureOpenAI__Endpoint = "https://SophomoreProject-AI.services.ai.azure.com/openai/v1"
-   $env:AzureOpenAI__Deployment = "gpt-4o"
-   ```
+## Database interaction
 
-   The API authenticates to Foundry with Microsoft Entra ID using the
-   `https://ai.azure.com/.default` scope. Do not configure an API key. The
-   production managed identity needs the **Cognitive Services OpenAI User**
-   role on the Foundry resource.
-3. To run the API by itself, start it with:
+Whilst the MAUI application does not ever directly access Azure SQL, it
+interacts with the live PantryPal API (`Services/RecipeApiService.cs`)
+which in turn accesses the database.
+
+1. My Pantry (`PageViews/PantryView`): Entering 2 or more characters
+   causes a search (`GET /api/ingredients/search`) of the database for
+   ingredients. Selected ingredients are stored locally within `pantry.json`.
+2. Find Recipes (`PageViews/RecipesView`): For every ingredient in your
+   pantry, the system translates this into corresponding database ingredient IDs.
+   Similar names (for example singular and plural versions) are recognised
+   (`Models/IngredientNames.cs`). These are then passed to
+   `POST /api/recipes/recommendations`. The API generates a list of at most 100
+   SQL-matched recipes and groups them by AI-assessed complexity. Common
+   ingredients are then removed from each recipe's ‘still required’ list, and
+   recipes are ordered by the number of ingredients still required.
+3. Recipe detail (`PageViews/RecipeDetailView`): Initially, SQL-based recipe
+   information is displayed. Further, the application requests comprehensive
+   AI recipe analysis via `POST /api/recipes/{recipeId}/analysis`. Successful
+   analyses are cached for one hour per recipe and per combination of pantry
+   ingredients.
+
+Both Debug and Release builds default to accessing the live API
+(`Services/ApiBaseAddressSelector.cs`). To make a Debug build access a local
+version of the API, define `PANTRYPAL_API_BASE_URL` within the Debug application
+process (for example `http://localhost:5222/`). On Android emulators, the
+`localhost` address is replaced with `10.0.2.2` so that the emulator can
+communicate with your computer. For real hardware, either a LAN or live API
+address can be used. Mobile device specific overrides for API addresses are not
+included in this stage. The API service is registered via MAUI dependency
+injection. Centralised API address selection occurs.
+
+## Local Windows testing
+
+Install the .NET 10 SDK and MAUI workload (Visual Studio with the .NET MAUI
+workload and Windows App SDK is suggested). Within VS Code, also install the
+.NET MAUI extension and define a Windows debug target.
+
+1. To independently run the API:
 
    ```powershell
    dotnet run --project .\PantryPal.Api\PantryPal.Api.csproj --launch-profile http
    ```
 
-   Its HTTP launch profile listens on port `5222`. When using VS Code F5, skip
-   this manual command: the `PantryPal: Windows Desktop` configuration starts
-   the API task automatically.
-4. In Visual Studio, set PantryPal as the startup project and run the Windows
-   Machine target. In VS Code, select the Windows MAUI debug target. The app can
-   also be built with:
+   Its `http` launch profile uses port 5222. If using VS Code F5, there is no
+   need to manually execute this command as the `PantryPal: Windows Desktop`
+   configuration will automatically initiate the API task.
+2. Within Visual Studio, designate PantryPal as the startup project and then
+   run the Windows Machine target. Alternatively, within VS Code, run the
+   Windows MAUI debug target. The application can additionally be compiled
+   using:
 
    ```powershell
    dotnet build .\PantryPal.csproj -f net10.0-windows10.0.19041.0
    ```
 
-5. Add ingredients on **My Pantry** (type at least two letters to see database
-   suggestions), then open **Find Recipes** and choose **Find recipes**. Example API
-   requests are in [PantryPal.Api.http](./PantryPal.Api/PantryPal.Api.http).
-   Run `dotnet test PantryPal.Tests` for the app tests.
+3. Enter ingredients in My Pantry (type 2 or more characters to view database
+   suggestions). Next, open Find Recipes to automatically search for recipes.
+   See [PantryPal.Api.http](./PantryPal.Api/PantryPal.Api.http) for sample API
+   requests. Execute `dotnet test PantryPal.Tests` to run application tests.
 
-The Azure SQL server and database are currently specified in
-`PantryPal.Api/Data/SqlConnectionFactory.cs`. The implementation relies on the
-existing schema/columns already used by the recipe query:
-`Ingredients(IngredientID, IngredientName)`,
-`RecipeIngredients(RecipeID, IngredientID)`, and the recipe columns in
-`RecipeService.cs`. No schema migration is required. This repository does not
-include a database schema export, so verify those columns and the Azure identity's
-permissions against the target database before the demo.
+## Release compilation
 
-The API connection factory uses managed identity and retries transient SQL
-connection errors (including auto-pause/resume timeouts) with 2, 4, 8, then
-10-second maximum backoff. Each connection attempt is capped at 15 seconds and
-the entire token-acquisition/connection process is capped at 100 seconds.
-Permanent credential, permission, and firewall errors are not retried. The API
-returns a service-unavailable response if the connection window expires.
+The .NET SDK and workload versions are locked in `global.json`. If a compilation
+error states that a workload version could not be found, execute
+`dotnet workload restore` in an administrator terminal.
 
-The AI integration uses the Azure OpenAI Responses API at the configured
-Foundry project endpoint (`/openai/v1/responses`). The deployment name is sent
-as the Responses API model value. The MAUI app never connects directly to
-Foundry.
+Prior to compiling for release, increment `ApplicationDisplayVersion` and
+`ApplicationVersion` within `PantryPal.csproj`. Platform-specific release
+information is already defined within the project file.
 
-## Verification
+- Windows (on Windows): Compiles a standalone `PantryPal.exe`.
+- Mac (on Mac with Xcode): Compiles an Apple Silicon `PantryPal.app`. Package
+  this for release.
 
-Build the API with `dotnet build PantryPal.Api/PantryPal.Api.csproj`. Build the
-Windows MAUI target on Windows using the command above. Verify
-`GET /health/database`, then exercise autocomplete and recommendations using the
-requests in the API `.http` file. A successful build alone does not verify Azure
-credentials, firewall access, schema compatibility, or the Foundry deployment;
-those require a live environment.
+```powershell
+dotnet publish .\PantryPal.csproj -f net10.0-windows10.0.19041.0 -c Release -o publish\win
+```
+
+```bash
+dotnet publish PantryPal.csproj -f net10.0-maccatalyst -c Release
+```
+
+The app icon is derived from `Resources/AppIcon` (white chef hat on an orange
+background) and the phone splash screen from `Resources/Splash`.
+
+## Testing
+
+Compile the API using `dotnet build PantryPal.Api/PantryPal.Api.csproj`. Compile
+the Windows MAUI target on Windows using the aforementioned command. Confirm
+that `GET /health/database` functions correctly. Then manually test auto-complete
+and recommendations functionality using the API `.http` file. Note that a
+successful compilation does not guarantee that Azure credentials, firewall
+access, database schema and Foundry deployment are all correctly configured –
+these must be tested within an active environment.
